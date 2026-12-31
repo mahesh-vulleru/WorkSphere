@@ -41,3 +41,28 @@ export function getFreelancerProjectDetail(req: Request, res: Response): void {
   }
   res.status(200).json(project);
 }
+
+export function submitMilestoneDeliverable(req: Request, res: Response): void {
+  const { projectId, milestoneId } = req.params;
+  const { note, url } = (req.body ?? {}) as { note?: string; url?: string };
+  if (!note?.trim()) {
+    res.status(400).json({ message: 'Deliverable note is required.' });
+    return;
+  }
+  const project = projectStore.find((p) => p.id === projectId);
+  if (!project) {
+    res.status(404).json({ message: 'Project not found.' });
+    return;
+  }
+  const milestone = project.milestones.find((m) => m.id === milestoneId) as
+    | ((typeof project.milestones)[number] & { deliverableNote?: string; deliverableUrl?: string })
+    | undefined;
+  if (!milestone) {
+    res.status(404).json({ message: 'Milestone not found.' });
+    return;
+  }
+  milestone.status = 'submitted';
+  milestone.deliverableNote = note.trim();
+  milestone.deliverableUrl = typeof url === 'string' ? url.trim() : '';
+  res.status(200).json(project);
+}

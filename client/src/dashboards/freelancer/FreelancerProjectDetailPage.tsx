@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Calendar, CheckCircle2 } from 'lucide-react';
-import { fetchFreelancerProjectDetail } from '../features/freelancer/projects/projectsService';
+import { MilestoneDeliverableForm } from '../features/freelancer/projects/MilestoneDeliverableForm';
+import {
+  fetchFreelancerProjectDetail,
+  submitMilestoneDeliverable,
+} from '../features/freelancer/projects/projectsService';
 import type { FreelancerProject, MilestoneStatus } from '../features/freelancer/projects/types';
 
 const MILESTONE_STYLE: Record<MilestoneStatus, string> = {
@@ -20,6 +24,7 @@ export function FreelancerProjectDetailPage({
   onBack,
 }: FreelancerProjectDetailPageProps) {
   const [project, setProject] = useState<FreelancerProject | null>(null);
+  const [activeMilestoneId, setActiveMilestoneId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -96,24 +101,50 @@ export function FreelancerProjectDetailPage({
         {project.milestones.map((ms) => (
           <article
             key={ms.id}
-            className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+            className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm"
           >
-            <div>
-              <div className="flex items-center gap-2">
-                {ms.status === 'approved' && (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  {ms.status === 'approved' && (
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  )}
+                  <h3 className="text-sm font-semibold text-slate-900">{ms.title}</h3>
+                </div>
+                <p className="mt-1 text-xs text-slate-500">
+                  ${ms.amount.toLocaleString()} · Due {new Date(ms.dueDate).toLocaleDateString()}
+                </p>
+                {ms.deliverableNote && (
+                  <p className="mt-1 text-xs text-slate-600">Delivered: {ms.deliverableNote}</p>
                 )}
-                <h3 className="text-sm font-semibold text-slate-900">{ms.title}</h3>
               </div>
-              <p className="mt-1 text-xs text-slate-500">
-                ${ms.amount.toLocaleString()} · Due {new Date(ms.dueDate).toLocaleDateString()}
-              </p>
+              <div className="flex items-center gap-2">
+                <span
+                  className={`w-fit rounded-full px-3 py-1 text-xs font-semibold capitalize ${MILESTONE_STYLE[ms.status]}`}
+                >
+                  {ms.status.replace('_', ' ')}
+                </span>
+                {(ms.status === 'pending' || ms.status === 'in_progress') && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveMilestoneId(activeMilestoneId === ms.id ? null : ms.id)}
+                    className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+                  >
+                    Submit Deliverable
+                  </button>
+                )}
+              </div>
             </div>
-            <span
-              className={`w-fit rounded-full px-3 py-1 text-xs font-semibold capitalize ${MILESTONE_STYLE[ms.status]}`}
-            >
-              {ms.status.replace('_', ' ')}
-            </span>
+            {activeMilestoneId === ms.id && (
+              <MilestoneDeliverableForm
+                onCancel={() => setActiveMilestoneId(null)}
+                onSubmit={async (note, url) => {
+                  const updated = await submitMilestoneDeliverable(project.id, ms.id, note, url);
+                  setProject(updated);
+                  setActiveMilestoneId(null);
+                }}
+              />
+            )}
           </article>
         ))}
       </div>
