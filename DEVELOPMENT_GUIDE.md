@@ -30,3 +30,33 @@ npm run build
 - Prefer explicit TypeScript interfaces/types over `any`.
 - Keep environment-specific configuration centralized in `server/src/config/env.ts` and `client/src/services/api.ts`.
 - Never commit `.env` files or secrets to Git.
+
+## Authentication & Demo Login (Development Only)
+
+WorkSphere includes a foundational authentication system using:
+- Mongoose `User` model (`server/src/models/User.ts`) with roles: `Admin`, `Client`, `Freelancer`, `Support`.
+- Password hashing via Node.js `crypto.scrypt` (`server/src/utils/password.util.ts`).
+- HS256 JWT tokens (`server/src/utils/jwt.util.ts`) via `POST /api/v1/auth/register` and `POST /api/v1/auth/login`.
+- Auth & role middleware (`server/src/middleware/auth.middleware.ts`).
+
+### Environment Variable
+Set a strong `JWT_SECRET` in `server/.env` (required in production):
+```env
+JWT_SECRET=your-long-random-secret-key
+```
+
+### Seed Demo Accounts
+With MongoDB running and `NODE_ENV=development`, run:
+```bash
+npm run seed:demo --prefix server
+```
+The script is **idempotent** (skips existing emails) and refuses to run when `NODE_ENV=production`.
+
+| Role | Email | Password | Dashboard Path |
+| :--- | :--- | :--- | :--- |
+| Admin | `admin@demo.worksphere.local` | `DemoPassword123!` | `/admin` |
+| Client | `client@demo.worksphere.local` | `DemoPassword123!` | `/client` |
+| Freelancer | `freelancer@demo.worksphere.local` | `DemoPassword123!` | `/freelancer` |
+| Support | `support@demo.worksphere.local` | `DemoPassword123!` | `/support` |
+
+> **Security:** The Demo Login buttons on `LoginPage.tsx` are strictly gated behind `import.meta.env.DEV` and still authenticate through the real `POST /api/v1/auth/login` endpoint. They are excluded from production builds.
