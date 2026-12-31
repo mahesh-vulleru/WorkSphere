@@ -62,3 +62,24 @@ export async function submitProposal(
   }
   return res.json() as Promise<FreelancerProposal>;
 }
+
+export async function withdrawProposal(proposalId: string): Promise<FreelancerProposal> {
+  if (USE_MOCK) {
+    const found = mockProposals.find((p) => p.id === proposalId);
+    if (!found) throw new Error('Proposal not found.');
+    if (found.status !== 'pending' && found.status !== 'shortlisted') {
+      throw new Error('Only pending or shortlisted proposals can be withdrawn.');
+    }
+    found.status = 'withdrawn';
+    return { ...found };
+  }
+  const res = await fetch(
+    `${API_BASE_URL}/v1/freelancer/proposals/${encodeURIComponent(proposalId)}/withdraw`,
+    { method: 'PATCH', credentials: 'include' }
+  );
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(body?.message || `Failed to withdraw proposal (${res.status})`);
+  }
+  return res.json() as Promise<FreelancerProposal>;
+}
