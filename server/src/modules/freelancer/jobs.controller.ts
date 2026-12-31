@@ -33,14 +33,17 @@ export function listFreelancerJobs(req: Request, res: Response): void {
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 10));
   const search = typeof req.query.search === 'string' ? req.query.search.trim().toLowerCase() : '';
-  const filtered = search
-    ? JOBS.filter(
-        (job) =>
-          job.title.toLowerCase().includes(search) ||
-          job.description.toLowerCase().includes(search) ||
-          job.skills.some((s) => s.toLowerCase().includes(search))
-      )
-    : JOBS;
+  const category =
+    typeof req.query.category === 'string' ? req.query.category.trim().toLowerCase() : '';
+  const filtered = JOBS.filter((job) => {
+    const matchesSearch =
+      !search ||
+      job.title.toLowerCase().includes(search) ||
+      job.description.toLowerCase().includes(search) ||
+      job.skills.some((s) => s.toLowerCase().includes(search));
+    const matchesCategory = !category || job.category.toLowerCase() === category;
+    return matchesSearch && matchesCategory;
+  });
   const start = (page - 1) * limit;
   const items = filtered.slice(start, start + limit);
   res.status(200).json({
