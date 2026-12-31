@@ -8,12 +8,33 @@ import { SupportLayout } from './layouts/SupportLayout';
 import { LandingPage } from './pages/LandingPage';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
-import { AdminJobsPage } from './pages/admin/AdminJobsPage';
-import { AdminOverviewPage } from './pages/admin/AdminOverviewPage';
-import { AdminUsersPage } from './pages/admin/AdminUsersPage';
-import { SupportDashboardPage } from './pages/support/SupportDashboardPage';
+
+// Auth
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+
+// Admin
+import { AdminOverviewMetricsPage } from './pages/admin/AdminOverviewMetricsPage';
+import { AdminUserDirectoryPage } from './pages/admin/AdminUserDirectoryPage';
+import { AdminJobsPage } from './pages/admin/AdminJobsPage';
+
+// Client
+import { ClientOverview } from './pages/client/ClientOverview';
+import { ClientActivityTimeline } from './pages/client/activity/ClientActivityTimeline';
+import { ClientJobCreationWizard } from './pages/client/jobs/ClientJobCreationWizard';
+import { ClientProfilePage } from './pages/client/profile/ClientProfilePage';
+import { ClientNotificationPreferences } from './pages/client/preferences/ClientNotificationPreferences';
+import { ClientCommunicationSettings } from './pages/client/preferences/ClientCommunicationSettings';
+
+// Freelancer
+import { FreelancerOverviewPage } from './dashboards/freelancer/FreelancerOverviewPage';
+import { FreelancerJobsPage } from './dashboards/freelancer/FreelancerJobsPage';
+import { FreelancerJobDetailPage } from './dashboards/freelancer/FreelancerJobDetailPage';
+import { FreelancerProposalsPage } from './dashboards/freelancer/FreelancerProposalsPage';
+import { FreelancerProjectsPage } from './dashboards/freelancer/FreelancerProjectsPage';
+import { FreelancerProjectDetailPage } from './dashboards/freelancer/FreelancerProjectDetailPage';
+import { FreelancerProfilePage } from './dashboards/freelancer/FreelancerProfilePage';
 
 export default function App() {
   return (
@@ -24,73 +45,56 @@ export default function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
-          {/* Admin Module */}
+          {/* Admin Dashboard (Member 1) */}
           <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
             <Route path="/admin" element={<AdminLayout />}>
-              <Route index element={<AdminOverviewPage />} />
-              <Route path="users" element={<AdminUsersPage />} />
+              <Route index element={<AdminOverviewMetricsPage />} />
+              <Route path="users" element={<AdminUserDirectoryPage />} />
               <Route path="jobs" element={<AdminJobsPage />} />
             </Route>
           </Route>
 
-          {/* Client Module */}
+          {/* Client Dashboard (Member 2) */}
           <Route element={<ProtectedRoute allowedRoles={['Client']} />}>
             <Route path="/client" element={<ClientLayout />}>
-              <Route
-                index
-                element={
-                  <ModulePlaceholderPage
-                    title="Client Dashboard"
-                    owner="Client Module Owner"
-                    description="Shared layout and navigation are ready. Implement client job posting, proposals, and project management features here."
-                  />
-                }
-              />
-              <Route
-                path="*"
-                element={
-                  <ModulePlaceholderPage
-                    title="Client Feature"
-                    owner="Client Module Owner"
-                    description="Placeholder route for upcoming client workspace features."
-                  />
-                }
-              />
+              <Route index element={<ClientOverview />} />
+              <Route path="activity" element={<ClientActivityTimeline />} />
+              <Route path="jobs/new" element={<ClientJobCreationWizard />} />
+              <Route path="profile" element={<ClientProfilePage />} />
+              <Route path="preferences" element={<ClientNotificationPreferences />} />
+              <Route path="communication" element={<ClientCommunicationSettings />} />
             </Route>
           </Route>
 
-          {/* Freelancer Module */}
+          {/* Freelancer Dashboard (Member 3) */}
           <Route element={<ProtectedRoute allowedRoles={['Freelancer']} />}>
             <Route path="/freelancer" element={<FreelancerLayout />}>
+              <Route index element={<FreelancerOverviewPage />} />
+              <Route path="jobs" element={<FreelancerJobsPage />} />
+              <Route path="jobs/:jobId" element={<FreelancerJobDetailPage />} />
+              <Route path="proposals" element={<FreelancerProposalsPage />} />
+              <Route path="projects" element={<FreelancerProjectsPage />} />
+              <Route path="projects/:projectId" element={<FreelancerProjectDetailPage />} />
+              <Route path="profile" element={<FreelancerProfilePage />} />
+            </Route>
+          </Route>
+
+          {/* Support Dashboard (Member 4) */}
+          <Route element={<ProtectedRoute allowedRoles={['Support']} />}>
+            <Route path="/support" element={<SupportLayout />}>
               <Route
                 index
                 element={
                   <ModulePlaceholderPage
-                    title="Freelancer Dashboard"
-                    owner="Freelancer Module Owner"
-                    description="Shared layout and navigation are ready. Implement job discovery, proposals, contracts, and earnings here."
+                    title="Support Dashboard"
+                    owner="Support Module Owner"
+                    description="No Support feature pages have been implemented yet. Add ticket queues, dispute resolution, and trust & safety workflows here."
                   />
                 }
               />
-              <Route
-                path="*"
-                element={
-                  <ModulePlaceholderPage
-                    title="Freelancer Feature"
-                    owner="Freelancer Module Owner"
-                    description="Placeholder route for upcoming freelancer workspace features."
-                  />
-                }
-              />
-            </Route>
-          </Route>
-
-          {/* Support Module */}
-          <Route element={<ProtectedRoute allowedRoles={['Support']} />}>
-            <Route path="/support" element={<SupportLayout />}>
-              <Route index element={<SupportDashboardPage />} />
               <Route
                 path="*"
                 element={
