@@ -11,13 +11,13 @@ import {
   FreelancerOverviewEmpty,
   FreelancerOverviewError,
   FreelancerOverviewSkeleton,
-} from '../features/freelancer/overview/FreelancerOverviewStates';
-import { FreelancerStatCard } from '../features/freelancer/overview/FreelancerStatCard';
-import { fetchFreelancerOverview } from '../features/freelancer/overview/overviewService';
+} from '../../features/freelancer/overview/FreelancerOverviewStates';
+import { FreelancerStatCard } from '../../features/freelancer/overview/FreelancerStatCard';
+import { fetchFreelancerOverview } from '../../features/freelancer/overview/overviewService';
 import type {
   FreelancerOverviewData,
   FreelancerViewMode,
-} from '../features/freelancer/overview/types';
+} from '../../features/freelancer/overview/types';
 
 export interface FreelancerOverviewPageProps {
   initialViewMode?: FreelancerViewMode;

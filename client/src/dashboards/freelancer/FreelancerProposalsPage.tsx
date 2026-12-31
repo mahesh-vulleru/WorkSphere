@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { fetchMyProposals, withdrawProposal } from '../features/freelancer/proposals/proposalsService';
-import type { FreelancerProposal, ProposalStatus } from '../features/freelancer/proposals/types';
+import { fetchMyProposals, withdrawProposal } from '../../features/freelancer/proposals/proposalsService';
+import type { FreelancerProposal, ProposalStatus } from '../../features/freelancer/proposals/types';
 
 const STATUS_STYLES: Record<ProposalStatus, string> = {
   pending: 'bg-amber-50 text-amber-700',

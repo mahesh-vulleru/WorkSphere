@@ -4,8 +4,8 @@ import {
   fetchFreelancerNotifications,
   markAllNotificationsRead,
   markNotificationRead,
-} from '../features/freelancer/notifications/notificationsService';
-import type { FreelancerNotification } from '../features/freelancer/notifications/types';
+} from '../../features/freelancer/notifications/notificationsService';
+import type { FreelancerNotification } from '../../features/freelancer/notifications/types';
 
 export function FreelancerNotificationsPage() {
   const [items, setItems] = useState<FreelancerNotification[]>([]);
