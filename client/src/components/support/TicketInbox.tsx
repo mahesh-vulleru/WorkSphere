@@ -76,6 +76,9 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
   const [closing, setClosing] = useState(false);
   const [closeError, setCloseError] = useState<string | null>(null);
   const [closeSuccess, setCloseSuccess] = useState(false);
+  const [reopening, setReopening] = useState(false);
+  const [reopenError, setReopenError] = useState<string | null>(null);
+  const [reopenSuccess, setReopenSuccess] = useState(false);
 
   useEffect(() => {
     if (!selectedTicket) {
@@ -95,6 +98,8 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
       setPrioritySuccess(false);
       setCloseError(null);
       setCloseSuccess(false);
+      setReopenError(null);
+      setReopenSuccess(false);
       return;
     }
 
@@ -109,6 +114,8 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
     setPrioritySuccess(false);
     setCloseError(null);
     setCloseSuccess(false);
+    setReopenError(null);
+    setReopenSuccess(false);
 
     let cancelled = false;
     setRepliesLoading(true);
@@ -222,6 +229,8 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
     setClosing(true);
     setCloseError(null);
     setCloseSuccess(false);
+    setReopenError(null);
+    setReopenSuccess(false);
     try {
       const updated = await updateSupportTicketStatus(selectedTicket._id, 'resolved');
       setSelectedTicket(updated);
@@ -232,6 +241,24 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
       setCloseError(err instanceof Error ? err.message : 'Failed to close ticket.');
     } finally {
       setClosing(false);
+    }
+  }
+
+  async function handleReopenTicket() {
+    if (!selectedTicket || reopening || selectedTicket.status !== 'resolved') return;
+    setReopening(true);
+    setReopenError(null);
+    setReopenSuccess(false);
+    try {
+      const updated = await updateSupportTicketStatus(selectedTicket._id, 'open');
+      setSelectedTicket(updated);
+      setSelectedStatus(updated.status);
+      onTicketUpdated?.(updated);
+      setReopenSuccess(true);
+    } catch (err) {
+      setReopenError(err instanceof Error ? err.message : 'Failed to reopen ticket.');
+    } finally {
+      setReopening(false);
     }
   }
 
@@ -816,20 +843,29 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
               <div>
                 {closeError && <p className="text-xs text-rose-600">{closeError}</p>}
                 {closeSuccess && <p className="text-xs text-emerald-700">Ticket closed.</p>}
+                {reopenError && <p className="text-xs text-rose-600">{reopenError}</p>}
+                {reopenSuccess && <p className="text-xs text-emerald-700">Ticket reopened.</p>}
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleCloseTicket()}
-                  disabled={closing || selectedTicket.status === 'resolved'}
-                  className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {selectedTicket.status === 'resolved'
-                    ? 'Ticket Closed'
-                    : closing
-                      ? 'Closing...'
-                      : 'Close Ticket'}
-                </button>
+                {selectedTicket.status === 'resolved' ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleReopenTicket()}
+                    disabled={reopening}
+                    className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {reopening ? 'Reopening...' : 'Reopen Ticket'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void handleCloseTicket()}
+                    disabled={closing}
+                    className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {closing ? 'Closing...' : 'Close Ticket'}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setSelectedTicket(null)}
