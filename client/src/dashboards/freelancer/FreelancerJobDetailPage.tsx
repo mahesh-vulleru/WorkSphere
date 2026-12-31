@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Briefcase, Clock, MapPin, Star } from 'lucide-react';
-import { fetchFreelancerJobDetail } from '../features/freelancer/jobs/jobsService';
-import type { FreelancerJobDetail } from '../features/freelancer/jobs/types';
+import { fetchFreelancerJobDetail } from '../../features/freelancer/jobs/jobsService';
+import type { FreelancerJobDetail } from '../../features/freelancer/jobs/types';
 
 export interface FreelancerJobDetailPageProps {
   jobId: string;

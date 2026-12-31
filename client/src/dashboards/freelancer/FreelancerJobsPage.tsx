@@ -3,14 +3,14 @@ import { Briefcase, Clock, RefreshCw } from 'lucide-react';
 import {
   JobBudgetFilter,
   type JobBudgetFilterValue,
-} from '../features/freelancer/jobs/JobBudgetFilter';
-import { JobCategoryFilter } from '../features/freelancer/jobs/JobCategoryFilter';
-import { fetchFreelancerJobs } from '../features/freelancer/jobs/jobsService';
-import { JobSearchBar } from '../features/freelancer/jobs/JobSearchBar';
-import { JobSkillsFilter } from '../features/freelancer/jobs/JobSkillsFilter';
-import { SaveJobButton } from '../features/freelancer/jobs/SaveJobButton';
-import { fetchSavedJobIds, toggleSavedJob } from '../features/freelancer/jobs/savedJobsService';
-import type { FreelancerJobSummary } from '../features/freelancer/jobs/types';
+} from '../../features/freelancer/jobs/JobBudgetFilter';
+import { JobCategoryFilter } from '../../features/freelancer/jobs/JobCategoryFilter';
+import { fetchFreelancerJobs } from '../../features/freelancer/jobs/jobsService';
+import { JobSearchBar } from '../../features/freelancer/jobs/JobSearchBar';
+import { JobSkillsFilter } from '../../features/freelancer/jobs/JobSkillsFilter';
+import { SaveJobButton } from '../../features/freelancer/jobs/SaveJobButton';
+import { fetchSavedJobIds, toggleSavedJob } from '../../features/freelancer/jobs/savedJobsService';
+import type { FreelancerJobSummary } from '../../features/freelancer/jobs/types';
 
 export function FreelancerJobsPage() {
   const [jobs, setJobs] = useState<FreelancerJobSummary[]>([]);

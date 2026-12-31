@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Calendar, CheckCircle2 } from 'lucide-react';
-import { MilestoneDeliverableForm } from '../features/freelancer/projects/MilestoneDeliverableForm';
+import { MilestoneDeliverableForm } from '../../features/freelancer/projects/MilestoneDeliverableForm';
 import {
   fetchFreelancerProjectDetail,
   submitMilestoneDeliverable,
-} from '../features/freelancer/projects/projectsService';
-import type { FreelancerProject, MilestoneStatus } from '../features/freelancer/projects/types';
+} from '../../features/freelancer/projects/projectsService';
+import type { FreelancerProject, MilestoneStatus } from '../../features/freelancer/projects/types';
 
 const MILESTONE_STYLE: Record<MilestoneStatus, string> = {
   pending: 'bg-slate-100 text-slate-600',

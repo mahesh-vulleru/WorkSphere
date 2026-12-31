@@ -25,7 +25,6 @@ import { ClientActivityTimeline } from './pages/client/activity/ClientActivityTi
 import { ClientJobCreationWizard } from './pages/client/jobs/ClientJobCreationWizard';
 import { ClientProfilePage } from './pages/client/profile/ClientProfilePage';
 import { ClientNotificationPreferences } from './pages/client/preferences/ClientNotificationPreferences';
-import { ClientCommunicationSettings } from './pages/client/preferences/ClientCommunicationSettings';
 
 // Freelancer
 import { FreelancerOverviewPage } from './dashboards/freelancer/FreelancerOverviewPage';
@@ -65,7 +64,7 @@ export default function App() {
               <Route path="jobs/new" element={<ClientJobCreationWizard />} />
               <Route path="profile" element={<ClientProfilePage />} />
               <Route path="preferences" element={<ClientNotificationPreferences />} />
-              <Route path="communication" element={<ClientCommunicationSettings />} />
+              <Route path="communication" element={<ClientNotificationPreferences />} />
             </Route>
           </Route>
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Calendar, RefreshCw } from 'lucide-react';
-import { fetchFreelancerProjects } from '../features/freelancer/projects/projectsService';
-import type { FreelancerProject, ProjectStatus } from '../features/freelancer/projects/types';
+import { fetchFreelancerProjects } from '../../features/freelancer/projects/projectsService';
+import type { FreelancerProject, ProjectStatus } from '../../features/freelancer/projects/types';
 
 const STATUS_BADGE: Record<ProjectStatus, string> = {
   active: 'bg-sky-50 text-sky-700',

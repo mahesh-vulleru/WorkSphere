@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { fetchFreelancerEarnings } from '../features/freelancer/earnings/earningsService';
-import type { EarningsResponse, PayoutStatus } from '../features/freelancer/earnings/types';
+import { fetchFreelancerEarnings } from '../../features/freelancer/earnings/earningsService';
+import type { EarningsResponse, PayoutStatus } from '../../features/freelancer/earnings/types';
 
 const STATUS_STYLE: Record<PayoutStatus, string> = {
   paid: 'bg-emerald-50 text-emerald-700',
