@@ -5,6 +5,7 @@ import {
   createTicketNote,
   fetchSupportAgents,
   fetchTicketReplies,
+  updateSupportTicketPriority,
   updateSupportTicketStatus,
   type SupportTicket,
   type TicketPriority,
@@ -68,6 +69,10 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
   const [statusUpdating, setStatusUpdating] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [statusSuccess, setStatusSuccess] = useState(false);
+  const [selectedPriority, setSelectedPriority] = useState<TicketPriority>('medium');
+  const [priorityUpdating, setPriorityUpdating] = useState(false);
+  const [priorityError, setPriorityError] = useState<string | null>(null);
+  const [prioritySuccess, setPrioritySuccess] = useState(false);
 
   useEffect(() => {
     if (!selectedTicket) {
@@ -82,6 +87,9 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
       setSelectedStatus('open');
       setStatusError(null);
       setStatusSuccess(false);
+      setSelectedPriority('medium');
+      setPriorityError(null);
+      setPrioritySuccess(false);
       return;
     }
 
@@ -91,6 +99,9 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
     setSelectedStatus(selectedTicket.status);
     setStatusError(null);
     setStatusSuccess(false);
+    setSelectedPriority(selectedTicket.priority);
+    setPriorityError(null);
+    setPrioritySuccess(false);
 
     let cancelled = false;
     setRepliesLoading(true);
@@ -179,6 +190,23 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
       setStatusError(err instanceof Error ? err.message : 'Failed to update ticket status.');
     } finally {
       setStatusUpdating(false);
+    }
+  }
+
+  async function handleUpdatePriority() {
+    if (!selectedTicket || priorityUpdating) return;
+    setPriorityUpdating(true);
+    setPriorityError(null);
+    setPrioritySuccess(false);
+    try {
+      const updated = await updateSupportTicketPriority(selectedTicket._id, selectedPriority);
+      setSelectedTicket(updated);
+      onTicketUpdated?.(updated);
+      setPrioritySuccess(true);
+    } catch (err) {
+      setPriorityError(err instanceof Error ? err.message : 'Failed to update ticket priority.');
+    } finally {
+      setPriorityUpdating(false);
     }
   }
 
@@ -629,6 +657,43 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
                     {statusError && <p className="text-xs text-rose-600">{statusError}</p>}
                     {statusSuccess && (
                       <p className="text-xs text-emerald-700">Ticket status updated.</p>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                    Ticket Priority
+                  </dt>
+                  <dd className="mt-1 space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={selectedPriority}
+                        onChange={(e) => {
+                          setSelectedPriority(e.target.value as TicketPriority);
+                          if (priorityError) setPriorityError(null);
+                          if (prioritySuccess) setPrioritySuccess(false);
+                        }}
+                        aria-label="Select ticket priority"
+                        disabled={priorityUpdating}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 disabled:opacity-60"
+                      >
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="urgent">Urgent</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => void handleUpdatePriority()}
+                        disabled={priorityUpdating}
+                        className="shrink-0 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {priorityUpdating ? 'Updating...' : 'Update'}
+                      </button>
+                    </div>
+                    {priorityError && <p className="text-xs text-rose-600">{priorityError}</p>}
+                    {prioritySuccess && (
+                      <p className="text-xs text-emerald-700">Ticket priority updated.</p>
                     )}
                   </dd>
                 </div>

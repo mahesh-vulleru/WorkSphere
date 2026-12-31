@@ -7,6 +7,7 @@ import {
   getSupportMetrics,
   getSupportTickets,
   getTicketReplies,
+  updateSupportTicketPriority,
   updateSupportTicketStatus,
 } from '../controllers/support.controller';
 import { authenticate, authorizeRoles } from '../middleware/auth.middleware';
@@ -21,6 +22,7 @@ router.get('/tickets', getSupportTickets);
 router.post('/tickets', createSupportTicket);
 router.patch('/tickets/:ticketId/assign', assignSupportTicket);
 router.patch('/tickets/:ticketId/status', updateSupportTicketStatus);
+router.patch('/tickets/:ticketId/priority', updateSupportTicketPriority);
 router.get('/tickets/:ticketId/replies', getTicketReplies);
 router.post('/tickets/:ticketId/replies', createTicketReply);
 

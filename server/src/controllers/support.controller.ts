@@ -363,3 +363,50 @@ export async function updateSupportTicketStatus(
     next(err);
   }
 }
+
+export async function updateSupportTicketPriority(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const ticketId = String(req.params.ticketId ?? '');
+    if (!Types.ObjectId.isValid(ticketId)) {
+      res.status(400).json({
+        success: false,
+        message: 'Invalid ticket ID.',
+      });
+      return;
+    }
+
+    const { priority } = req.body as { priority?: TicketPriority };
+    if (!priority || !VALID_PRIORITIES.includes(priority)) {
+      res.status(400).json({
+        success: false,
+        message: 'Invalid priority. Must be one of: low, medium, high, urgent.',
+      });
+      return;
+    }
+
+    const ticket = await Ticket.findById(ticketId);
+    if (!ticket) {
+      res.status(404).json({
+        success: false,
+        message: 'Ticket not found.',
+      });
+      return;
+    }
+
+    ticket.priority = priority;
+    await ticket.save();
+    await ticket.populate('requester', 'name email role');
+    await ticket.populate('assignee', 'name email role');
+
+    res.status(200).json({
+      success: true,
+      data: ticket,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
