@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, Eye, RefreshCw, Search, Users, UserX, X } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  RefreshCw,
+  Search,
+  UserCheck,
+  Users,
+  UserX,
+  X,
+} from 'lucide-react';
+import { ReactivateUserModal } from '../../components/admin/users/ReactivateUserModal';
 import { SuspendUserModal } from '../../components/admin/users/SuspendUserModal';
 import { UserDetailPanel } from '../../components/admin/users/UserDetailPanel';
 import { useAuth } from '../../context/AuthContext';
@@ -54,10 +65,16 @@ export function AdminUserDirectoryPage() {
     name: string;
     email: string;
   } | null>(null);
+  const [reactivateTarget, setReactivateTarget] = useState<{
+    id: string;
+    name: string;
+    email: string;
+  } | null>(null);
   const [isSuspending, setIsSuspending] = useState(false);
+  const [isReactivating, setIsReactivating] = useState(false);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [suspendedIds, setSuspendedIds] = useState<Record<string, boolean>>({});
+  const [statusOverrides, setStatusOverrides] = useState<Record<string, DirectoryUserStatus>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -127,7 +144,7 @@ export function AdminUserDirectoryPage() {
       setUsers((prev) =>
         prev.map((u) => (u.id === suspendTarget.id ? { ...u, status: 'Suspended' } : u))
       );
-      setSuspendedIds((prev) => ({ ...prev, [suspendTarget.id]: true }));
+      setStatusOverrides((prev) => ({ ...prev, [suspendTarget.id]: 'Suspended' }));
       setActionSuccess(`${suspendTarget.name} has been suspended.`);
       setSuspendTarget(null);
     } catch (err) {
@@ -137,6 +154,42 @@ export function AdminUserDirectoryPage() {
       setSuspendTarget(null);
     } finally {
       setIsSuspending(false);
+    }
+  };
+
+  const handleConfirmReactivate = async () => {
+    if (!reactivateTarget) return;
+    if (currentUser?.id && reactivateTarget.id === currentUser.id) {
+      setActionError('You cannot change the status of your own administrator account.');
+      setReactivateTarget(null);
+      return;
+    }
+
+    setIsReactivating(true);
+    setActionError(null);
+    setActionSuccess(null);
+
+    try {
+      await apiRequest(`/admin/users/${encodeURIComponent(reactivateTarget.id)}/reactivate`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'Active' }),
+      });
+
+      setUsers((prev) =>
+        prev.map((u) => (u.id === reactivateTarget.id ? { ...u, status: 'Active' } : u))
+      );
+      setStatusOverrides((prev) => ({ ...prev, [reactivateTarget.id]: 'Active' }));
+      setActionSuccess(`${reactivateTarget.name} has been reactivated.`);
+      setReactivateTarget(null);
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to reactivate user account. Please try again.'
+      );
+      setReactivateTarget(null);
+    } finally {
+      setIsReactivating(false);
     }
   };
 
@@ -164,9 +217,10 @@ export function AdminUserDirectoryPage() {
         <UserDetailPanel
           userId={selectedUserId}
           currentUserId={currentUser?.id}
-          statusOverride={suspendedIds[selectedUserId] ? 'Suspended' : undefined}
+          statusOverride={statusOverrides[selectedUserId]}
           onBack={() => setSelectedUserId(null)}
           onRequestSuspend={(target) => setSuspendTarget(target)}
+          onRequestReactivate={(target) => setReactivateTarget(target)}
         />
         {suspendTarget && (
           <SuspendUserModal
@@ -175,6 +229,15 @@ export function AdminUserDirectoryPage() {
             isSubmitting={isSuspending}
             onCancel={() => setSuspendTarget(null)}
             onConfirm={(reason) => void handleConfirmSuspend(reason)}
+          />
+        )}
+        {reactivateTarget && (
+          <ReactivateUserModal
+            userName={reactivateTarget.name}
+            userEmail={reactivateTarget.email}
+            isSubmitting={isReactivating}
+            onCancel={() => setReactivateTarget(null)}
+            onConfirm={() => void handleConfirmReactivate()}
           />
         )}
       </div>
@@ -420,6 +483,22 @@ export function AdminUserDirectoryPage() {
                               Suspend
                             </button>
                           )}
+                          {isSuspended && user.id !== currentUser?.id && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setReactivateTarget({
+                                  id: user.id,
+                                  name: user.name,
+                                  email: user.email,
+                                })
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100"
+                            >
+                              <UserCheck className="h-3.5 w-3.5" />
+                              Reactivate
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -438,6 +517,15 @@ export function AdminUserDirectoryPage() {
           isSubmitting={isSuspending}
           onCancel={() => setSuspendTarget(null)}
           onConfirm={(reason) => void handleConfirmSuspend(reason)}
+        />
+      )}
+      {reactivateTarget && (
+        <ReactivateUserModal
+          userName={reactivateTarget.name}
+          userEmail={reactivateTarget.email}
+          isSubmitting={isReactivating}
+          onCancel={() => setReactivateTarget(null)}
+          onConfirm={() => void handleConfirmReactivate()}
         />
       )}
     </div>

@@ -10,7 +10,7 @@ import { developmentService, type PreferenceService } from './preferenceService'
 import { useClientPreferences } from './useClientPreferences';
 
 interface Props {
-  accountId: string;
+  accountId?: string;
   service?: PreferenceService | null;
   onDirty?: (dirty: boolean) => void;
 }
@@ -24,13 +24,24 @@ export function AuthenticatedClientPreferences() {
   return <ClientNotificationPreferences accountId={user.id} />;
 }
 
-export function ClientNotificationPreferences({ accountId, service, onDirty }: Props) {
-  const source = useMemo(() => service === undefined && accountId.trim()
-    ? developmentService?.(accountId) : service, [accountId, service]);
-  if (!accountId.trim()) return <p role="status">Sign in to manage notification preferences.</p>;
+export function ClientNotificationPreferences({ accountId = '', service, onDirty }: Props) {
+  const safeAccountId = (accountId ?? '').trim();
+  const source = useMemo(
+    () => (service === undefined && safeAccountId ? developmentService?.(safeAccountId) : service),
+    [safeAccountId, service]
+  );
+  if (!safeAccountId) return <p role="status">Sign in to manage notification preferences.</p>;
   if (!source) return <p role="status">Notification settings are unavailable for this account.</p>;
   const local = service === undefined;
-  return <Editor key={`${local}:${accountId}`} accountId={accountId} service={source} local={local} onDirty={onDirty} />;
+  return (
+    <Editor
+      key={`${local}:${safeAccountId}`}
+      accountId={safeAccountId}
+      service={source}
+      local={local}
+      onDirty={onDirty}
+    />
+  );
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -42,7 +53,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Editor({ accountId, service, local, onDirty }: Props & { service: PreferenceService; local: boolean }) {
+function Editor({ accountId, service, local, onDirty }: Props & { accountId: string; service: PreferenceService; local: boolean }) {
   const editor = useClientPreferences(accountId, service, onDirty);
   const { draft, saved, error, validation, saving, dirty, confirmed, change } = editor;
   const [query, setQuery] = useState('');
