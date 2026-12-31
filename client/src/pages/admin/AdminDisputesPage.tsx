@@ -79,6 +79,7 @@ export function AdminDisputesPage() {
         <DisputeDetailPanel
           disputeId={selectedDisputeId}
           onBack={() => setSelectedDisputeId(null)}
+          onDecisionRecorded={() => void loadDisputes()}
         />
       </div>
     );

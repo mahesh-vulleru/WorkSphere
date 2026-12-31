@@ -15,6 +15,9 @@ export interface IDispute extends Document {
   reason?: string;
   description?: string;
   status: string;
+  decisionOutcome?: string;
+  decisionNotes?: string;
+  decidedAt?: Date;
   attachments: IDisputeAttachment[];
   createdAt: Date;
   updatedAt: Date;
@@ -36,6 +39,9 @@ const disputeSchema = new Schema<IDispute>(
     reason: { type: String, trim: true },
     description: { type: String, trim: true },
     status: { type: String, default: 'Open' },
+    decisionOutcome: { type: String, trim: true },
+    decisionNotes: { type: String, trim: true },
+    decidedAt: { type: Date },
     attachments: { type: [attachmentSchema], default: [] },
   },
   { timestamps: true }

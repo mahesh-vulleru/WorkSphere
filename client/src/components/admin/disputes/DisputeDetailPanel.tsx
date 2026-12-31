@@ -4,11 +4,17 @@ import {
   AlertTriangle,
   ArrowLeft,
   Calendar,
+  CheckCircle2,
+  Gavel,
   Mail,
   Paperclip,
   RefreshCw,
 } from 'lucide-react';
 import { ApiError, apiRequest } from '../../../services/api';
+import {
+  RecordDecisionModal,
+  type DisputeDecisionOutcome,
+} from './RecordDecisionModal';
 
 export interface DisputeAttachment {
   id: string;
@@ -27,6 +33,9 @@ export interface DisputeDetailData {
   reason?: string;
   description?: string;
   status: string;
+  decisionOutcome?: string;
+  decisionNotes?: string;
+  decidedAt?: string;
   submittedAt?: string;
   createdAt?: string;
   attachments?: DisputeAttachment[];
@@ -40,6 +49,7 @@ interface DisputeDetailResponse {
 interface DisputeDetailPanelProps {
   disputeId: string;
   onBack: () => void;
+  onDecisionRecorded?: () => void;
 }
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
@@ -68,8 +78,16 @@ function getDisputeStatusBadge(status: string): string {
   return 'bg-slate-100 text-slate-700 ring-slate-200/80';
 }
 
-export function DisputeDetailPanel({ disputeId, onBack }: DisputeDetailPanelProps) {
+export function DisputeDetailPanel({
+  disputeId,
+  onBack,
+  onDecisionRecorded,
+}: DisputeDetailPanelProps) {
   const [dispute, setDispute] = useState<DisputeDetailData | null>(null);
+  const [isDecisionOpen, setIsDecisionOpen] = useState(false);
+  const [isSubmittingDecision, setIsSubmittingDecision] = useState(false);
+  const [decisionSuccess, setDecisionSuccess] = useState<string | null>(null);
+  const [decisionError, setDecisionError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isNotFound, setIsNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +126,36 @@ export function DisputeDetailPanel({ disputeId, onBack }: DisputeDetailPanelProp
     void loadDispute();
   }, [loadDispute]);
 
+  const handleRecordDecision = async (payload: {
+    outcome: DisputeDecisionOutcome;
+    notes: string;
+  }) => {
+    if (isSubmittingDecision) return;
+    setIsSubmittingDecision(true);
+    setDecisionError(null);
+    setDecisionSuccess(null);
+    try {
+      await apiRequest(`/admin/disputes/${encodeURIComponent(disputeId)}/decision`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+      setIsDecisionOpen(false);
+      setDecisionSuccess(`Decision recorded: "${payload.outcome}".`);
+      await loadDispute();
+      onDecisionRecorded?.();
+    } catch (err) {
+      setDecisionError(
+        err instanceof Error ? err.message : 'Unable to record dispute decision.'
+      );
+      setIsDecisionOpen(false);
+    } finally {
+      setIsSubmittingDecision(false);
+    }
+  };
+
+  const isResolved =
+    dispute?.status.toLowerCase() === 'resolved' || dispute?.status.toLowerCase() === 'closed';
+
   return (
     <section className="space-y-6" aria-label="Dispute details">
       <div>
@@ -120,6 +168,25 @@ export function DisputeDetailPanel({ disputeId, onBack }: DisputeDetailPanelProp
           Back to Disputes
         </button>
       </div>
+
+      {decisionSuccess && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
+        >
+          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+          {decisionSuccess}
+        </div>
+      )}
+      {decisionError && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+        >
+          <AlertCircle className="h-4 w-4 text-rose-600" />
+          {decisionError}
+        </div>
+      )}
 
       {isLoading ? (
         <div
@@ -183,11 +250,27 @@ export function DisputeDetailPanel({ disputeId, onBack }: DisputeDetailPanelProp
                 {dispute.projectTitle || 'Dispute Details'}
               </h2>
             </div>
-            <span
-              className={`inline-flex w-fit rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${getDisputeStatusBadge(dispute.status)}`}
-            >
-              {dispute.status}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex w-fit rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${getDisputeStatusBadge(dispute.status)}`}
+              >
+                {dispute.status}
+              </span>
+              {!isResolved && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDecisionError(null);
+                    setDecisionSuccess(null);
+                    setIsDecisionOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                >
+                  <Gavel className="h-3.5 w-3.5" />
+                  Record Decision
+                </button>
+              )}
+            </div>
           </div>
 
           <dl className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -248,6 +331,23 @@ export function DisputeDetailPanel({ disputeId, onBack }: DisputeDetailPanelProp
             </div>
           )}
 
+          {dispute.decisionOutcome && (
+            <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                Recorded Decision
+              </p>
+              <p className="mt-1 text-sm font-bold text-slate-900">{dispute.decisionOutcome}</p>
+              {dispute.decisionNotes && (
+                <p className="mt-1.5 text-sm text-slate-700">{dispute.decisionNotes}</p>
+              )}
+              {dispute.decidedAt && (
+                <p className="mt-1 text-xs text-slate-500">
+                  Decided on {formatDate(dispute.decidedAt)}
+                </p>
+              )}
+            </div>
+          )}
+
           {dispute.attachments && dispute.attachments.length > 0 && (
             <div className="mt-6 border-t border-slate-100 pt-5">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -272,6 +372,15 @@ export function DisputeDetailPanel({ disputeId, onBack }: DisputeDetailPanelProp
           )}
         </article>
       ) : null}
+
+      {isDecisionOpen && (
+        <RecordDecisionModal
+          disputeId={disputeId}
+          isSubmitting={isSubmittingDecision}
+          onCancel={() => setIsDecisionOpen(false)}
+          onSubmit={(payload) => void handleRecordDecision(payload)}
+        />
+      )}
     </section>
   );
 }
