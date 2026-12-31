@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, Briefcase, Eye, RefreshCw } from 'lucide-react';
-import { JobDetailReviewPanel } from '../../components/admin/jobs/JobDetailReviewPanel';
+import { AlertCircle, Briefcase, CheckCircle2, RefreshCw } from 'lucide-react';
+import { ApproveJobModal } from '../../components/admin/jobs/ApproveJobModal';
 import { apiRequest } from '../../services/api';
 
 export interface QueuedJob {
@@ -47,7 +47,10 @@ function formatBudget(job: QueuedJob): string {
 
 export function AdminJobModerationQueuePage() {
   const [jobs, setJobs] = useState<QueuedJob[]>([]);
-  const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const [approveTarget, setApproveTarget] = useState<{ id: string; title: string } | null>(null);
+  const [isApproving, setIsApproving] = useState(false);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,13 +78,33 @@ export function AdminJobModerationQueuePage() {
     void loadQueue();
   }, [loadQueue]);
 
-  if (selectedJobId) {
-    return (
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <JobDetailReviewPanel jobId={selectedJobId} onBack={() => setSelectedJobId(null)} />
-      </div>
-    );
-  }
+  const handleConfirmApprove = async () => {
+    if (!approveTarget || isApproving) return;
+
+    setIsApproving(true);
+    setActionError(null);
+    setActionSuccess(null);
+
+    try {
+      await apiRequest(`/admin/jobs/${encodeURIComponent(approveTarget.id)}/approve`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'Approved' }),
+      });
+
+      setJobs((prev) => prev.filter((j) => j.id !== approveTarget.id));
+      setActionSuccess(`Approved "${approveTarget.title}".`);
+      setApproveTarget(null);
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to approve job. Ensure PATCH /api/admin/jobs/:id/approve is available.'
+      );
+      setApproveTarget(null);
+    } finally {
+      setIsApproving(false);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -109,6 +132,26 @@ export function AdminJobModerationQueuePage() {
           Refresh
         </button>
       </header>
+
+      {/* Feedback Banners */}
+      {actionSuccess && (
+        <div
+          role="status"
+          className="mb-5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
+        >
+          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+          {actionSuccess}
+        </div>
+      )}
+      {actionError && (
+        <div
+          role="alert"
+          className="mb-5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+        >
+          <AlertCircle className="h-4 w-4 text-rose-600" />
+          {actionError}
+        </div>
+      )}
 
       {/* Loading State */}
       {isLoading ? (
@@ -218,14 +261,17 @@ export function AdminJobModerationQueuePage() {
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-6 py-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedJobId(job.id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                        View Details
-                      </button>
+                      {job.status === 'Pending' && (
+                        <button
+                          type="button"
+                          disabled={isApproving}
+                          onClick={() => setApproveTarget({ id: job.id, title: job.title })}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Approve
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -233,6 +279,15 @@ export function AdminJobModerationQueuePage() {
             </table>
           </div>
         </div>
+      )}
+
+      {approveTarget && (
+        <ApproveJobModal
+          jobTitle={approveTarget.title}
+          isSubmitting={isApproving}
+          onCancel={() => setApproveTarget(null)}
+          onConfirm={() => void handleConfirmApprove()}
+        />
       )}
     </div>
   );
