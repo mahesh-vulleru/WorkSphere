@@ -1,0 +1,214 @@
+import { useState } from 'react';
+import { AlertCircle, Inbox, RefreshCw, Search, X } from 'lucide-react';
+import type { SupportTicket, TicketPriority, TicketStatus } from '../../services/supportService';
+
+interface TicketInboxProps {
+  tickets: SupportTicket[];
+  loading: boolean;
+  error: string | null;
+  onRetry?: () => void;
+}
+
+const STATUS_STYLES: Record<TicketStatus, string> = {
+  open: 'bg-blue-50 text-blue-700 ring-blue-600/20',
+  assigned: 'bg-indigo-50 text-indigo-700 ring-indigo-600/20',
+  waiting: 'bg-amber-50 text-amber-700 ring-amber-600/20',
+  resolved: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+};
+
+const PRIORITY_STYLES: Record<TicketPriority, string> = {
+  low: 'bg-slate-100 text-slate-700 ring-slate-500/20',
+  medium: 'bg-sky-50 text-sky-700 ring-sky-600/20',
+  high: 'bg-orange-50 text-orange-700 ring-orange-600/20',
+  urgent: 'bg-rose-50 text-rose-700 ring-rose-600/20',
+};
+
+function formatLabel(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function getRequesterDisplay(ticket: SupportTicket): string {
+  if (!ticket.requester) return 'Unknown requester';
+  return ticket.requester.name || ticket.requester.email || 'Unknown requester';
+}
+
+export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+
+  if (loading) {
+    return (
+      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="mb-4 h-5 w-36 animate-pulse rounded bg-slate-200" />
+        <div className="space-y-3">
+          {[1, 2, 3, 4].map((row) => (
+            <div key={row} className="h-12 w-full animate-pulse rounded-lg bg-slate-100" />
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-rose-900 shadow-sm">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
+            <div>
+              <h2 className="text-sm font-semibold">Unable to load ticket inbox</h2>
+              <p className="mt-1 text-sm text-rose-700">{error}</p>
+            </div>
+          </div>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="inline-flex items-center gap-2 self-start rounded-lg bg-white px-3 py-2 text-sm font-medium text-rose-700 ring-1 ring-inset ring-rose-300 hover:bg-rose-100"
+            >
+              <RefreshCw className="h-4 w-4" />
+              Retry
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  }
+
+  if (tickets.length === 0) {
+    return (
+      <section className="rounded-xl border border-slate-200 bg-white p-10 text-center shadow-sm">
+        <Inbox className="mx-auto h-10 w-10 text-slate-400" />
+        <h2 className="mt-3 text-base font-semibold text-slate-900">No tickets in inbox</h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Support tickets will appear here once submitted.
+        </p>
+      </section>
+    );
+  }
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredTickets = normalizedQuery
+    ? tickets.filter((ticket) => {
+        const ticketNumber = ticket.ticketNumber.toLowerCase();
+        const subject = (ticket.subject ?? '').toLowerCase();
+        const requesterName = (ticket.requester?.name ?? '').toLowerCase();
+        return (
+          ticketNumber.includes(normalizedQuery) ||
+          subject.includes(normalizedQuery) ||
+          requesterName.includes(normalizedQuery)
+        );
+      })
+    : tickets;
+
+  return (
+    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex flex-col gap-3 border-b border-slate-200 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2">
+          <h2 className="text-base font-semibold text-slate-900">Ticket Inbox</h2>
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+            {filteredTickets.length} {filteredTickets.length === 1 ? 'ticket' : 'tickets'}
+          </span>
+        </div>
+
+        <div className="relative w-full sm:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by #, subject, or requester..."
+            aria-label="Search tickets"
+            className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-600"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {filteredTickets.length === 0 ? (
+        <div className="p-8 text-center">
+          <p className="text-sm font-medium text-slate-900">No matching tickets found</p>
+          <p className="mt-1 text-xs text-slate-500">
+            Try adjusting or clearing your search query.
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* Desktop table */}
+          <div className="hidden overflow-x-auto md:block">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+              <thead className="bg-slate-50 text-xs font-medium uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th scope="col" className="px-6 py-3">Ticket Number</th>
+                  <th scope="col" className="px-6 py-3">Requester</th>
+                  <th scope="col" className="px-6 py-3">Status</th>
+                  <th scope="col" className="px-6 py-3">Priority</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 bg-white">
+                {filteredTickets.map((ticket) => (
+                  <tr key={ticket._id} className="hover:bg-slate-50">
+                    <td className="whitespace-nowrap px-6 py-4 font-mono text-sm font-medium text-slate-900">
+                      {ticket.ticketNumber}
+                    </td>
+                    <td className="whitespace-nowrap px-6 py-4 text-slate-700">
+                      {getRequesterDisplay(ticket)}
+                    </td>
+                    <td className="whitespace-nowrap px-6 py-4">
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${STATUS_STYLES[ticket.status]}`}
+                      >
+                        {formatLabel(ticket.status)}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-6 py-4">
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${PRIORITY_STYLES[ticket.priority]}`}
+                      >
+                        {formatLabel(ticket.priority)}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile card list */}
+          <div className="divide-y divide-slate-200 md:hidden">
+            {filteredTickets.map((ticket) => (
+              <div key={ticket._id} className="space-y-2 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-sm font-semibold text-slate-900">
+                    {ticket.ticketNumber}
+                  </span>
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${PRIORITY_STYLES[ticket.priority]}`}
+                  >
+                    {formatLabel(ticket.priority)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="text-slate-600">{getRequesterDisplay(ticket)}</span>
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${STATUS_STYLES[ticket.status]}`}
+                  >
+                    {formatLabel(ticket.status)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
