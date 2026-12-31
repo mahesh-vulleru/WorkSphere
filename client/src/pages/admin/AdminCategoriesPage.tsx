@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, Pencil, RefreshCw, Tag } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Pencil, Plus, RefreshCw, Tag } from 'lucide-react';
+import { CreateCategoryModal } from '../../components/admin/categories/CreateCategoryModal';
 import { EditCategoryModal } from '../../components/admin/categories/EditCategoryModal';
 import { apiRequest } from '../../services/api';
 
@@ -45,6 +46,8 @@ function getCategoryStatus(category: MarketplaceCategory): { label: string; isAc
 
 export function AdminCategoriesPage() {
   const [categories, setCategories] = useState<MarketplaceCategory[]>([]);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
   const [editTarget, setEditTarget] = useState<MarketplaceCategory | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
@@ -73,6 +76,32 @@ export function AdminCategoriesPage() {
   useEffect(() => {
     void loadCategories();
   }, [loadCategories]);
+
+  const handleCreateCategory = async (payload: { name: string; description?: string }) => {
+    if (isCreating) return;
+    setIsCreating(true);
+    setActionError(null);
+    setActionSuccess(null);
+
+    try {
+      await apiRequest('/admin/categories', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      setIsCreateOpen(false);
+      setActionSuccess(`Category "${payload.name}" created.`);
+      await loadCategories();
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to create category. Ensure POST /api/admin/categories is available.'
+      );
+      setIsCreateOpen(false);
+    } finally {
+      setIsCreating(false);
+    }
+  };
 
   const handleEditCategory = async (
     id: string,
@@ -119,15 +148,29 @@ export function AdminCategoriesPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void loadCategories()}
-          disabled={isLoading}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => void loadCategories()}
+            disabled={isLoading}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActionError(null);
+              setActionSuccess(null);
+              setIsCreateOpen(true);
+            }}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-slate-800"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Create Category
+          </button>
+        </div>
       </header>
 
       {/* Feedback Banners */}
@@ -278,6 +321,15 @@ export function AdminCategoriesPage() {
             </table>
           </div>
         </div>
+      )}
+
+      {isCreateOpen && (
+        <CreateCategoryModal
+          existingNames={categories.map((c) => c.name)}
+          isSubmitting={isCreating}
+          onCancel={() => setIsCreateOpen(false)}
+          onSubmit={(payload) => void handleCreateCategory(payload)}
+        />
       )}
 
       {editTarget && (
