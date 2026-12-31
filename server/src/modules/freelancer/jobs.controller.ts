@@ -32,12 +32,21 @@ const JOBS = [
 export function listFreelancerJobs(req: Request, res: Response): void {
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 10));
+  const search = typeof req.query.search === 'string' ? req.query.search.trim().toLowerCase() : '';
+  const filtered = search
+    ? JOBS.filter(
+        (job) =>
+          job.title.toLowerCase().includes(search) ||
+          job.description.toLowerCase().includes(search) ||
+          job.skills.some((s) => s.toLowerCase().includes(search))
+      )
+    : JOBS;
   const start = (page - 1) * limit;
-  const items = JOBS.slice(start, start + limit);
+  const items = filtered.slice(start, start + limit);
   res.status(200).json({
     items,
     page,
-    total: JOBS.length,
-    totalPages: Math.max(1, Math.ceil(JOBS.length / limit)),
+    total: filtered.length,
+    totalPages: Math.max(1, Math.ceil(filtered.length / limit)),
   });
 }

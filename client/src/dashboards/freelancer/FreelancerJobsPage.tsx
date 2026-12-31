@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Briefcase, Clock, RefreshCw } from 'lucide-react';
 import { fetchFreelancerJobs } from '../features/freelancer/jobs/jobsService';
+import { JobSearchBar } from '../features/freelancer/jobs/JobSearchBar';
 import type { FreelancerJobSummary } from '../features/freelancer/jobs/types';
 
 export function FreelancerJobsPage() {
   const [jobs, setJobs] = useState<FreelancerJobSummary[]>([]);
+  const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -12,14 +14,14 @@ export function FreelancerJobsPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const res = await fetchFreelancerJobs(1, 10);
+      const res = await fetchFreelancerJobs(1, 10, search);
       setJobs(res.items);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load jobs.');
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [search]);
 
   useEffect(() => {
     void loadJobs();
@@ -47,6 +49,10 @@ export function FreelancerJobsPage() {
           Refresh
         </button>
       </header>
+
+      <div className="mb-5">
+        <JobSearchBar value={search} onChange={setSearch} />
+      </div>
 
       {isLoading ? (
         <div className="space-y-4">
