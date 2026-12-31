@@ -9,6 +9,8 @@ export interface IUser extends Document {
   passwordHash: string;
   role: UserRole;
   status: UserStatus;
+  passwordResetTokenHash?: string;
+  passwordResetExpiresAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -47,6 +49,14 @@ const userSchema = new Schema<IUser>(
       default: 'Active',
       required: true,
     },
+    passwordResetTokenHash: {
+      type: String,
+      select: false,
+    },
+    passwordResetExpiresAt: {
+      type: Date,
+      select: false,
+    },
   },
   {
     timestamps: true,
@@ -54,6 +64,8 @@ const userSchema = new Schema<IUser>(
       transform(_doc, ret) {
         const obj = ret as Record<string, unknown>;
         delete obj.passwordHash;
+        delete obj.passwordResetTokenHash;
+        delete obj.passwordResetExpiresAt;
         delete obj.__v;
         return obj;
       },
