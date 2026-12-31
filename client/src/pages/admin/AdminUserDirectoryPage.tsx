@@ -43,6 +43,7 @@ export function AdminUserDirectoryPage() {
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<'All' | DirectoryUserRole>('All');
+  const [statusFilter, setStatusFilter] = useState<'All' | DirectoryUserStatus>('All');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,34 +54,43 @@ export function AdminUserDirectoryPage() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const loadUsers = useCallback(async (query: string, role: 'All' | DirectoryUserRole) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams();
-      if (query) params.set('search', query);
-      if (role !== 'All') params.set('role', role);
-      const queryString = params.toString();
-      const endpoint = queryString ? `/admin/users?${queryString}` : '/admin/users';
-      const response = await apiRequest<AdminUserDirectoryResponse>(endpoint);
-      setUsers(Array.isArray(response.data) ? response.data : []);
-    } catch (err) {
-      setUsers([]);
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to fetch registered users. Ensure GET /api/admin/users is available.'
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const loadUsers = useCallback(
+    async (
+      query: string,
+      role: 'All' | DirectoryUserRole,
+      status: 'All' | DirectoryUserStatus
+    ) => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const params = new URLSearchParams();
+        if (query) params.set('search', query);
+        if (role !== 'All') params.set('role', role);
+        if (status !== 'All') params.set('status', status);
+        const queryString = params.toString();
+        const endpoint = queryString ? `/admin/users?${queryString}` : '/admin/users';
+        const response = await apiRequest<AdminUserDirectoryResponse>(endpoint);
+        setUsers(Array.isArray(response.data) ? response.data : []);
+      } catch (err) {
+        setUsers([]);
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to fetch registered users. Ensure GET /api/admin/users is available.'
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
-    void loadUsers(debouncedSearch, roleFilter);
-  }, [debouncedSearch, roleFilter, loadUsers]);
+    void loadUsers(debouncedSearch, roleFilter, statusFilter);
+  }, [debouncedSearch, roleFilter, statusFilter, loadUsers]);
 
-  const hasFilters = debouncedSearch.length > 0 || roleFilter !== 'All';
+  const hasFilters =
+    debouncedSearch.length > 0 || roleFilter !== 'All' || statusFilter !== 'All';
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -100,7 +110,7 @@ export function AdminUserDirectoryPage() {
 
         <button
           type="button"
-          onClick={() => void loadUsers(debouncedSearch, roleFilter)}
+          onClick={() => void loadUsers(debouncedSearch, roleFilter, statusFilter)}
           disabled={isLoading}
           className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
         >
@@ -133,7 +143,7 @@ export function AdminUserDirectoryPage() {
           )}
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value as 'All' | DirectoryUserRole)}
@@ -145,6 +155,17 @@ export function AdminUserDirectoryPage() {
             <option value="Client">Client</option>
             <option value="Freelancer">Freelancer</option>
             <option value="Support">Support</option>
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'All' | DirectoryUserStatus)}
+            aria-label="Filter users by status"
+            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+          >
+            <option value="All">All Statuses</option>
+            <option value="Active">Active</option>
+            <option value="Suspended">Suspended</option>
           </select>
         </div>
       </div>
@@ -185,7 +206,7 @@ export function AdminUserDirectoryPage() {
           <p className="mt-1.5 max-w-md text-sm text-slate-600">{error}</p>
           <button
             type="button"
-            onClick={() => void loadUsers(debouncedSearch, roleFilter)}
+            onClick={() => void loadUsers(debouncedSearch, roleFilter, statusFilter)}
             className="mt-5 inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -203,7 +224,7 @@ export function AdminUserDirectoryPage() {
           </h2>
           <p className="mt-1.5 max-w-sm text-sm text-slate-500">
             {hasFilters
-              ? 'No accounts match the current search or selected role. Try adjusting them.'
+              ? 'No accounts match the current search, role, or status filter. Try adjusting them.'
               : 'Registered accounts will appear here once returned by the backend API.'}
           </p>
           {hasFilters && (
@@ -212,6 +233,7 @@ export function AdminUserDirectoryPage() {
               onClick={() => {
                 setSearchInput('');
                 setRoleFilter('All');
+                setStatusFilter('All');
               }}
               className="mt-5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
             >
