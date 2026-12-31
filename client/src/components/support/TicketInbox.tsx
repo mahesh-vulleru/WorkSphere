@@ -35,6 +35,7 @@ function getRequesterDisplay(ticket: SupportTicket): string {
 export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [priorityFilter, setPriorityFilter] = useState<'all' | TicketPriority>('all');
+  const [assigneeFilter, setAssigneeFilter] = useState<string>('all');
 
   if (loading) {
     return (
@@ -87,10 +88,25 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
     );
   }
 
+  const assignedAgents = Array.from(
+    new Map(
+      tickets
+        .filter((t) => t.assignee)
+        .map((t) => [t.assignee!._id, t.assignee!])
+    ).values()
+  );
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredTickets = tickets.filter((ticket) => {
     const matchesPriority = priorityFilter === 'all' || ticket.priority === priorityFilter;
     if (!matchesPriority) return false;
+    const matchesAssignee =
+      assigneeFilter === 'all'
+        ? true
+        : assigneeFilter === 'unassigned'
+          ? !ticket.assignee
+          : ticket.assignee?._id === assigneeFilter;
+    if (!matchesAssignee) return false;
     if (!normalizedQuery) return true;
 
     const ticketNumber = ticket.ticketNumber.toLowerCase();
@@ -131,6 +147,32 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
               <button
                 type="button"
                 onClick={() => setPriorityFilter('all')}
+                className="text-xs font-medium text-slate-600 underline hover:text-slate-900"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <select
+              value={assigneeFilter}
+              onChange={(e) => setAssigneeFilter(e.target.value)}
+              aria-label="Filter by assigned agent"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
+            >
+              <option value="all">All agents</option>
+              <option value="unassigned">Unassigned</option>
+              {assignedAgents.map((agent) => (
+                <option key={agent._id} value={agent._id}>
+                  {agent.name || agent.email}
+                </option>
+              ))}
+            </select>
+            {assigneeFilter !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setAssigneeFilter('all')}
                 className="text-xs font-medium text-slate-600 underline hover:text-slate-900"
               >
                 Reset
