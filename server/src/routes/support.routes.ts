@@ -4,6 +4,7 @@ import {
   createSupportTicket,
   createTicketReply,
   getSupportAgents,
+  getSupportDisputes,
   getSupportMetrics,
   getSupportTickets,
   getTicketReplies,
@@ -18,6 +19,7 @@ router.use(authenticate, authorizeRoles('Support', 'Admin'));
 
 router.get('/metrics', getSupportMetrics);
 router.get('/agents', getSupportAgents);
+router.get('/disputes', getSupportDisputes);
 router.get('/tickets', getSupportTickets);
 router.post('/tickets', createSupportTicket);
 router.patch('/tickets/:ticketId/assign', assignSupportTicket);
