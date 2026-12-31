@@ -21,6 +21,7 @@ import { AdminJobsPage } from './pages/admin/AdminJobsPage';
 import { AdminJobModerationQueuePage } from './pages/admin/AdminJobModerationQueuePage';
 import { AdminProjectOversightPage } from './pages/admin/AdminProjectOversightPage';
 import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
+import { AdminDisputesPage } from './pages/admin/AdminDisputesPage';
 
 // Support
 import { SupportDashboardPage } from './pages/support/SupportDashboardPage';
@@ -62,6 +63,7 @@ export default function App() {
               <Route path="jobs/queue" element={<AdminJobModerationQueuePage />} />
               <Route path="projects" element={<AdminProjectOversightPage />} />
               <Route path="categories" element={<AdminCategoriesPage />} />
+              <Route path="disputes" element={<AdminDisputesPage />} />
             </Route>
           </Route>
 
