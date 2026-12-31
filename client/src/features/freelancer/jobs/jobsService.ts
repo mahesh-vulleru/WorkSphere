@@ -48,19 +48,22 @@ export const MOCK_JOBS: FreelancerJobSummary[] = [
 export async function fetchFreelancerJobs(
   page = 1,
   limit = 10,
-  search = ''
+  search = '',
+  category = ''
 ): Promise<JobListResponse> {
   const query = search.trim().toLowerCase();
+  const cat = category.trim().toLowerCase();
   if (USE_MOCK) {
     await new Promise((r) => setTimeout(r, 150));
-    const filtered = query
-      ? MOCK_JOBS.filter(
-          (job) =>
-            job.title.toLowerCase().includes(query) ||
-            job.description.toLowerCase().includes(query) ||
-            job.skills.some((s) => s.toLowerCase().includes(query))
-        )
-      : MOCK_JOBS;
+    const filtered = MOCK_JOBS.filter((job) => {
+      const matchesSearch =
+        !query ||
+        job.title.toLowerCase().includes(query) ||
+        job.description.toLowerCase().includes(query) ||
+        job.skills.some((s) => s.toLowerCase().includes(query));
+      const matchesCategory = !cat || job.category.toLowerCase() === cat;
+      return matchesSearch && matchesCategory;
+    });
     const start = (page - 1) * limit;
     const items = filtered.slice(start, start + limit);
     return {
@@ -72,6 +75,7 @@ export async function fetchFreelancerJobs(
   }
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (query) params.set('search', search.trim());
+  if (cat) params.set('category', category.trim());
   const res = await fetch(`${API_BASE_URL}/v1/freelancer/jobs?${params.toString()}`, {
     credentials: 'include',
   });
