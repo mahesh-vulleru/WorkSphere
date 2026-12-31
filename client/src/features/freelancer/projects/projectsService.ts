@@ -60,3 +60,17 @@ export async function fetchFreelancerProjects(): Promise<FreelancerProject[]> {
   if (!res.ok) throw new Error(`Failed to load projects (${res.status})`);
   return res.json() as Promise<FreelancerProject[]>;
 }
+
+export async function fetchFreelancerProjectDetail(projectId: string): Promise<FreelancerProject> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 150));
+    const found = mockProjects.find((p) => p.id === projectId);
+    if (!found) throw new Error('Project not found.');
+    return { ...found, milestones: [...found.milestones] };
+  }
+  const res = await fetch(`${API_BASE_URL}/v1/freelancer/projects/${encodeURIComponent(projectId)}`, {
+    credentials: 'include',
+  });
+  if (!res.ok) throw new Error(`Failed to load project (${res.status})`);
+  return res.json() as Promise<FreelancerProject>;
+}

@@ -31,3 +31,13 @@ export const projectStore = [
 export function listFreelancerProjects(_req: Request, res: Response): void {
   res.status(200).json(projectStore);
 }
+
+export function getFreelancerProjectDetail(req: Request, res: Response): void {
+  const { projectId } = req.params;
+  const project = projectStore.find((p) => p.id === projectId);
+  if (!project) {
+    res.status(404).json({ message: 'Project not found.' });
+    return;
+  }
+  res.status(200).json(project);
+}
