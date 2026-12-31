@@ -7,7 +7,7 @@ import {
   RefreshCw,
   UserCheck,
 } from 'lucide-react';
-import { DashboardActivityTimeline } from '../features/freelancer/overview/DashboardActivityTimeline';
+import { DashboardActivityTimeline } from '../../features/freelancer/overview/DashboardActivityTimeline';
 import { QuickActionsPanel } from '../features/freelancer/overview/QuickActionsPanel';
 import {
   FreelancerOverviewEmpty,
