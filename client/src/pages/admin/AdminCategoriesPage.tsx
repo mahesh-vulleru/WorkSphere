@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, RefreshCw, Tag } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Pencil, RefreshCw, Tag } from 'lucide-react';
+import { EditCategoryModal } from '../../components/admin/categories/EditCategoryModal';
 import { apiRequest } from '../../services/api';
 
 export interface MarketplaceCategory {
@@ -44,6 +45,10 @@ function getCategoryStatus(category: MarketplaceCategory): { label: string; isAc
 
 export function AdminCategoriesPage() {
   const [categories, setCategories] = useState<MarketplaceCategory[]>([]);
+  const [editTarget, setEditTarget] = useState<MarketplaceCategory | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,6 +73,35 @@ export function AdminCategoriesPage() {
   useEffect(() => {
     void loadCategories();
   }, [loadCategories]);
+
+  const handleEditCategory = async (
+    id: string,
+    payload: { name: string; description?: string }
+  ) => {
+    if (isEditing) return;
+    setIsEditing(true);
+    setActionError(null);
+    setActionSuccess(null);
+
+    try {
+      await apiRequest(`/admin/categories/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+      setEditTarget(null);
+      setActionSuccess(`Category "${payload.name}" updated.`);
+      await loadCategories();
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to update category. Ensure PATCH /api/admin/categories/:id is available.'
+      );
+      setEditTarget(null);
+    } finally {
+      setIsEditing(false);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -95,6 +129,26 @@ export function AdminCategoriesPage() {
           Refresh
         </button>
       </header>
+
+      {/* Feedback Banners */}
+      {actionSuccess && (
+        <div
+          role="status"
+          className="mb-5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
+        >
+          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+          {actionSuccess}
+        </div>
+      )}
+      {actionError && (
+        <div
+          role="alert"
+          className="mb-5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+        >
+          <AlertCircle className="h-4 w-4 text-rose-600" />
+          {actionError}
+        </div>
+      )}
 
       {/* Loading State */}
       {isLoading ? (
@@ -168,6 +222,9 @@ export function AdminCategoriesPage() {
                   <th scope="col" className="px-6 py-3.5">
                     Created Date
                   </th>
+                  <th scope="col" className="px-6 py-3.5 text-right">
+                    Action
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -200,6 +257,20 @@ export function AdminCategoriesPage() {
                       <td className="whitespace-nowrap px-6 py-4 text-xs font-medium text-slate-600">
                         {formatDate(category.createdAt)}
                       </td>
+                      <td className="whitespace-nowrap px-6 py-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActionError(null);
+                            setActionSuccess(null);
+                            setEditTarget(category);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          Edit
+                        </button>
+                      </td>
                     </tr>
                   );
                 })}
@@ -207,6 +278,18 @@ export function AdminCategoriesPage() {
             </table>
           </div>
         </div>
+      )}
+
+      {editTarget && (
+        <EditCategoryModal
+          categoryId={editTarget.id}
+          initialName={editTarget.name}
+          initialDescription={editTarget.description}
+          existingNames={categories.map((c) => c.name)}
+          isSubmitting={isEditing}
+          onCancel={() => setEditTarget(null)}
+          onSubmit={(id, payload) => void handleEditCategory(id, payload)}
+        />
       )}
     </div>
   );
