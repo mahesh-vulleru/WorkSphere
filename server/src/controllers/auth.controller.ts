@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import type { AuthenticatedRequest } from '../middleware/auth.middleware';
 import { User, type UserRole } from '../models/User';
 import { signJwt } from '../utils/jwt.util';
 import { hashPassword, verifyPassword } from '../utils/password.util';
@@ -151,5 +152,28 @@ export async function login(req: Request, res: Response): Promise<void> {
       success: false,
       message: 'Authentication failed. Please try again later.',
     });
+  }
+}
+
+export async function getCurrentUser(req: AuthenticatedRequest, res: Response): Promise<void> {
+  try {
+    if (!req.user) {
+      res.status(401).json({ success: false, message: 'Authentication required.' });
+      return;
+    }
+
+    const user = await User.findById(req.user.sub);
+    if (!user) {
+      res.status(404).json({ success: false, message: 'User not found.' });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      user: sanitizeUser(user),
+    });
+  } catch (err) {
+    console.error('[auth] getCurrentUser error:', (err as Error).message);
+    res.status(500).json({ success: false, message: 'Failed to load current user.' });
   }
 }
