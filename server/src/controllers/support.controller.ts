@@ -6,6 +6,7 @@ import { TicketReply } from '../models/TicketReply';
 import { User } from '../models/User';
 
 const VALID_PRIORITIES: TicketPriority[] = ['low', 'medium', 'high', 'urgent'];
+const VALID_STATUSES: TicketStatus[] = ['open', 'assigned', 'waiting', 'resolved'];
 
 export async function getSupportMetrics(
   _req: AuthenticatedRequest,
@@ -303,6 +304,53 @@ export async function assignSupportTicket(
       ticket.assignee = agent._id as Types.ObjectId;
     }
 
+    await ticket.save();
+    await ticket.populate('requester', 'name email role');
+    await ticket.populate('assignee', 'name email role');
+
+    res.status(200).json({
+      success: true,
+      data: ticket,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateSupportTicketStatus(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const ticketId = String(req.params.ticketId ?? '');
+    if (!Types.ObjectId.isValid(ticketId)) {
+      res.status(400).json({
+        success: false,
+        message: 'Invalid ticket ID.',
+      });
+      return;
+    }
+
+    const { status } = req.body as { status?: TicketStatus };
+    if (!status || !VALID_STATUSES.includes(status)) {
+      res.status(400).json({
+        success: false,
+        message: 'Invalid status. Must be one of: open, assigned, waiting, resolved.',
+      });
+      return;
+    }
+
+    const ticket = await Ticket.findById(ticketId);
+    if (!ticket) {
+      res.status(404).json({
+        success: false,
+        message: 'Ticket not found.',
+      });
+      return;
+    }
+
+    ticket.status = status;
     await ticket.save();
     await ticket.populate('requester', 'name email role');
     await ticket.populate('assignee', 'name email role');

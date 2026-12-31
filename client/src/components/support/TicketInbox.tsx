@@ -5,6 +5,7 @@ import {
   createTicketNote,
   fetchSupportAgents,
   fetchTicketReplies,
+  updateSupportTicketStatus,
   type SupportTicket,
   type TicketPriority,
   type TicketReply,
@@ -63,6 +64,10 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
   const [assigning, setAssigning] = useState(false);
   const [assignError, setAssignError] = useState<string | null>(null);
   const [assignSuccess, setAssignSuccess] = useState(false);
+  const [selectedStatus, setSelectedStatus] = useState<TicketStatus>('open');
+  const [statusUpdating, setStatusUpdating] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const [statusSuccess, setStatusSuccess] = useState(false);
 
   useEffect(() => {
     if (!selectedTicket) {
@@ -74,12 +79,18 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
       setSelectedAssigneeId('');
       setAssignError(null);
       setAssignSuccess(false);
+      setSelectedStatus('open');
+      setStatusError(null);
+      setStatusSuccess(false);
       return;
     }
 
     setSelectedAssigneeId(selectedTicket.assignee?._id ?? '');
     setAssignError(null);
     setAssignSuccess(false);
+    setSelectedStatus(selectedTicket.status);
+    setStatusError(null);
+    setStatusSuccess(false);
 
     let cancelled = false;
     setRepliesLoading(true);
@@ -151,6 +162,23 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
       setAssignError(err instanceof Error ? err.message : 'Failed to assign ticket.');
     } finally {
       setAssigning(false);
+    }
+  }
+
+  async function handleUpdateStatus() {
+    if (!selectedTicket || statusUpdating) return;
+    setStatusUpdating(true);
+    setStatusError(null);
+    setStatusSuccess(false);
+    try {
+      const updated = await updateSupportTicketStatus(selectedTicket._id, selectedStatus);
+      setSelectedTicket(updated);
+      onTicketUpdated?.(updated);
+      setStatusSuccess(true);
+    } catch (err) {
+      setStatusError(err instanceof Error ? err.message : 'Failed to update ticket status.');
+    } finally {
+      setStatusUpdating(false);
     }
   }
 
@@ -564,6 +592,43 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
                     {assignError && <p className="text-xs text-rose-600">{assignError}</p>}
                     {assignSuccess && (
                       <p className="text-xs text-emerald-700">Ticket assignment updated.</p>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                    Ticket Status
+                  </dt>
+                  <dd className="mt-1 space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={selectedStatus}
+                        onChange={(e) => {
+                          setSelectedStatus(e.target.value as TicketStatus);
+                          if (statusError) setStatusError(null);
+                          if (statusSuccess) setStatusSuccess(false);
+                        }}
+                        aria-label="Select ticket status"
+                        disabled={statusUpdating}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 disabled:opacity-60"
+                      >
+                        <option value="open">Open</option>
+                        <option value="assigned">Assigned</option>
+                        <option value="waiting">Waiting</option>
+                        <option value="resolved">Resolved</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => void handleUpdateStatus()}
+                        disabled={statusUpdating}
+                        className="shrink-0 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {statusUpdating ? 'Updating...' : 'Update'}
+                      </button>
+                    </div>
+                    {statusError && <p className="text-xs text-rose-600">{statusError}</p>}
+                    {statusSuccess && (
+                      <p className="text-xs text-emerald-700">Ticket status updated.</p>
                     )}
                   </dd>
                 </div>
