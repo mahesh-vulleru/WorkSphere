@@ -27,7 +27,11 @@ export const ROLE_DASHBOARD_PATHS: Record<AuthRole, string> = {
   Support: '/support',
 };
 
-export async function loginWithCredentials(email: string, password: string): Promise<AuthResponse> {
+export async function loginWithCredentials(
+  email: string,
+  password: string,
+  rememberMe = true
+): Promise<AuthResponse> {
   const response = await fetch(`${AUTH_API_URL}/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -39,8 +43,9 @@ export async function loginWithCredentials(email: string, password: string): Pro
     throw new Error(data.message || 'Invalid email or password.');
   }
 
-  localStorage.setItem(TOKEN_STORAGE_KEY, data.token);
-  localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.user));
+  const storage = rememberMe ? localStorage : sessionStorage;
+  storage.setItem(TOKEN_STORAGE_KEY, data.token);
+  storage.setItem(USER_STORAGE_KEY, JSON.stringify(data.user));
   return data;
 }
 
