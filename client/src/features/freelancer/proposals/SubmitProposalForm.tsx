@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { CheckCircle2, Send } from 'lucide-react';
 import { submitProposal } from './proposalsService';
 import type { ProposalBidType } from './types';
+import { validateProposalInput, type ProposalValidationErrors } from './validation';
 
 interface SubmitProposalFormProps {
   jobId: string;
@@ -21,6 +22,7 @@ export function SubmitProposalForm({
   const [bidType, setBidType] = useState<ProposalBidType>(defaultBidType);
   const [estimatedDeliveryDays, setEstimatedDeliveryDays] = useState('');
   const [attachmentUrl, setAttachmentUrl] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<ProposalValidationErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -29,15 +31,22 @@ export function SubmitProposalForm({
     e.preventDefault();
     setError(null);
     setSuccess(false);
+    const payload = {
+      coverLetter: coverLetter.trim(),
+      bidAmount: Number(bidAmount),
+      bidType,
+      estimatedDeliveryDays: Number(estimatedDeliveryDays),
+      attachmentUrl: attachmentUrl.trim() || undefined,
+    };
+    const validationErrors = validateProposalInput(payload);
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      return;
+    }
+    setFieldErrors({});
     setIsSubmitting(true);
     try {
-      await submitProposal(jobId, jobTitle, {
-        coverLetter: coverLetter.trim(),
-        bidAmount: Number(bidAmount),
-        bidType,
-        estimatedDeliveryDays: Number(estimatedDeliveryDays),
-        attachmentUrl: attachmentUrl.trim() || undefined,
-      });
+      await submitProposal(jobId, jobTitle, payload);
       setSuccess(true);
       setCoverLetter('');
       setBidAmount('');
@@ -85,6 +94,9 @@ export function SubmitProposalForm({
           placeholder="Explain why you are a great fit for this project..."
           className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
         />
+        {fieldErrors.coverLetter && (
+          <p className="mt-1 text-xs text-rose-600">{fieldErrors.coverLetter}</p>
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -100,6 +112,9 @@ export function SubmitProposalForm({
             onChange={(e) => setBidAmount(e.target.value)}
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
           />
+          {fieldErrors.bidAmount && (
+            <p className="mt-1 text-xs text-rose-600">{fieldErrors.bidAmount}</p>
+          )}
         </div>
         <div>
           <label htmlFor="bidType" className="block text-sm font-medium text-slate-700">
@@ -114,6 +129,9 @@ export function SubmitProposalForm({
             <option value="fixed">Fixed</option>
             <option value="hourly">Hourly</option>
           </select>
+          {fieldErrors.bidType && (
+            <p className="mt-1 text-xs text-rose-600">{fieldErrors.bidType}</p>
+          )}
         </div>
         <div>
           <label htmlFor="estimatedDeliveryDays" className="block text-sm font-medium text-slate-700">
@@ -127,6 +145,9 @@ export function SubmitProposalForm({
             onChange={(e) => setEstimatedDeliveryDays(e.target.value)}
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
           />
+          {fieldErrors.estimatedDeliveryDays && (
+            <p className="mt-1 text-xs text-rose-600">{fieldErrors.estimatedDeliveryDays}</p>
+          )}
         </div>
       </div>
 
@@ -142,6 +163,9 @@ export function SubmitProposalForm({
           placeholder="https://..."
           className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
         />
+        {fieldErrors.attachmentUrl && (
+          <p className="mt-1 text-xs text-rose-600">{fieldErrors.attachmentUrl}</p>
+        )}
       </div>
 
       <div className="flex justify-end">
