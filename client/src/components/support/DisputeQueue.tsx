@@ -1,4 +1,5 @@
-import { AlertCircle, RefreshCw, Scale } from 'lucide-react';
+import { useState } from 'react';
+import { AlertCircle, RefreshCw, Scale, X } from 'lucide-react';
 import type { SupportDispute } from '../../services/supportService';
 
 interface DisputeQueueProps {
@@ -18,6 +19,8 @@ function getRelatedUsers(dispute: SupportDispute): string {
 }
 
 export function DisputeQueue({ disputes, loading, error, onRetry }: DisputeQueueProps) {
+  const [selectedDispute, setSelectedDispute] = useState<SupportDispute | null>(null);
+
   if (loading) {
     return (
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -93,7 +96,18 @@ export function DisputeQueue({ disputes, loading, error, onRetry }: DisputeQueue
           </thead>
           <tbody className="divide-y divide-slate-200 bg-white">
             {disputes.map((dispute) => (
-              <tr key={dispute._id} className="hover:bg-slate-50">
+              <tr
+                key={dispute._id}
+                onClick={() => setSelectedDispute(dispute)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedDispute(dispute);
+                  }
+                }}
+                tabIndex={0}
+                className="cursor-pointer hover:bg-slate-50 focus:bg-slate-50 focus:outline-none"
+              >
                 <td className="whitespace-nowrap px-6 py-4 font-medium text-slate-900">
                   {getDisputeReference(dispute)}
                 </td>
@@ -117,7 +131,19 @@ export function DisputeQueue({ disputes, loading, error, onRetry }: DisputeQueue
       {/* Mobile card list */}
       <div className="divide-y divide-slate-200 md:hidden">
         {disputes.map((dispute) => (
-          <div key={dispute._id} className="space-y-2 p-4">
+          <div
+            key={dispute._id}
+            onClick={() => setSelectedDispute(dispute)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setSelectedDispute(dispute);
+              }
+            }}
+            role="button"
+            tabIndex={0}
+            className="cursor-pointer space-y-2 p-4 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none"
+          >
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-semibold text-slate-900">
                 {getDisputeReference(dispute)}
@@ -133,6 +159,111 @@ export function DisputeQueue({ disputes, loading, error, onRetry }: DisputeQueue
           </div>
         ))}
       </div>
+
+      {selectedDispute && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="dispute-detail-title"
+          onClick={() => setSelectedDispute(null)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+              <div>
+                <p className="font-mono text-xs font-medium text-slate-500">
+                  {selectedDispute._id}
+                </p>
+                <h3 id="dispute-detail-title" className="mt-1 text-lg font-semibold text-slate-900">
+                  {getDisputeReference(selectedDispute)}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedDispute(null)}
+                aria-label="Close dispute details"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                  Status: {selectedDispute.status}
+                </span>
+                {selectedDispute.reason && (
+                  <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                    Reason: {selectedDispute.reason}
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <h4 className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                  Description
+                </h4>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">
+                  {selectedDispute.description || 'No description provided.'}
+                </p>
+              </div>
+
+              <dl className="grid grid-cols-1 gap-4 border-t border-slate-200 pt-4 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                    Client
+                  </dt>
+                  <dd className="mt-1 text-slate-900">
+                    {selectedDispute.clientName || selectedDispute.clientEmail || 'Not specified'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                    Freelancer
+                  </dt>
+                  <dd className="mt-1 text-slate-900">
+                    {selectedDispute.freelancerName ||
+                      selectedDispute.freelancerEmail ||
+                      'Not specified'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                    Created
+                  </dt>
+                  <dd className="mt-1 text-slate-900">
+                    {new Date(selectedDispute.createdAt).toLocaleString()}
+                  </dd>
+                </div>
+                {selectedDispute.updatedAt && (
+                  <div>
+                    <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                      Last Updated
+                    </dt>
+                    <dd className="mt-1 text-slate-900">
+                      {new Date(selectedDispute.updatedAt).toLocaleString()}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+
+            <div className="mt-6 flex justify-end border-t border-slate-200 pt-4">
+              <button
+                type="button"
+                onClick={() => setSelectedDispute(null)}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
