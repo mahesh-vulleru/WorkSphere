@@ -18,6 +18,12 @@ import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { AdminOverviewMetricsPage } from './pages/admin/AdminOverviewMetricsPage';
 import { AdminUserDirectoryPage } from './pages/admin/AdminUserDirectoryPage';
 import { AdminJobsPage } from './pages/admin/AdminJobsPage';
+import { AdminJobModerationQueuePage } from './pages/admin/AdminJobModerationQueuePage';
+import { AdminProjectOversightPage } from './pages/admin/AdminProjectOversightPage';
+import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
+
+// Support
+import { SupportDashboardPage } from './pages/support/SupportDashboardPage';
 
 // Client
 import { ClientOverview } from './pages/client/ClientOverview';
@@ -53,6 +59,9 @@ export default function App() {
               <Route index element={<AdminOverviewMetricsPage />} />
               <Route path="users" element={<AdminUserDirectoryPage />} />
               <Route path="jobs" element={<AdminJobsPage />} />
+              <Route path="jobs/queue" element={<AdminJobModerationQueuePage />} />
+              <Route path="projects" element={<AdminProjectOversightPage />} />
+              <Route path="categories" element={<AdminCategoriesPage />} />
             </Route>
           </Route>
 
@@ -84,23 +93,14 @@ export default function App() {
           {/* Support Dashboard (Member 4) */}
           <Route element={<ProtectedRoute allowedRoles={['Support']} />}>
             <Route path="/support" element={<SupportLayout />}>
-              <Route
-                index
-                element={
-                  <ModulePlaceholderPage
-                    title="Support Dashboard"
-                    owner="Support Module Owner"
-                    description="No Support feature pages have been implemented yet. Add ticket queues, dispute resolution, and trust & safety workflows here."
-                  />
-                }
-              />
+              <Route index element={<SupportDashboardPage />} />
               <Route
                 path="*"
                 element={
                   <ModulePlaceholderPage
                     title="Support Feature"
                     owner="Support Module Owner"
-                    description="Placeholder route for upcoming support workspace features."
+                    description="Placeholder route for upcoming support workspace sub-pages."
                   />
                 }
               />
