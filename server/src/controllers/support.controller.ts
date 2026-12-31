@@ -141,7 +141,12 @@ export async function getTicketReplies(
       return;
     }
 
-    const replies = await TicketReply.find({ ticket: ticketId })
+    const isStaff = req.user?.role === 'Support' || req.user?.role === 'Admin';
+    const filter = isStaff
+      ? { ticket: ticketId }
+      : { ticket: ticketId, isInternal: { $ne: true } };
+
+    const replies = await TicketReply.find(filter)
       .populate('author', 'name email role')
       .sort({ createdAt: 1 });
 
@@ -169,7 +174,7 @@ export async function createTicketReply(
       return;
     }
 
-    const { message } = req.body as { message?: string };
+    const { message, isInternal } = req.body as { message?: string; isInternal?: boolean };
     if (!message || !message.trim()) {
       res.status(400).json({
         success: false,
@@ -182,6 +187,15 @@ export async function createTicketReply(
       res.status(401).json({
         success: false,
         message: 'Authentication required.',
+      });
+      return;
+    }
+
+    const isStaff = req.user.role === 'Support' || req.user.role === 'Admin';
+    if (isInternal && !isStaff) {
+      res.status(403).json({
+        success: false,
+        message: 'Forbidden. Only support staff can create internal notes.',
       });
       return;
     }
@@ -199,6 +213,7 @@ export async function createTicketReply(
       ticket: ticketId,
       author: req.user.sub,
       message: message.trim(),
+      isInternal: Boolean(isInternal && isStaff),
     });
 
     const populated = await reply.populate('author', 'name email role');

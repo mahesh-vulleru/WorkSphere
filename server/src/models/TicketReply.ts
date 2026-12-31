@@ -4,6 +4,7 @@ export interface ITicketReply extends Document {
   ticket: Types.ObjectId;
   author: Types.ObjectId;
   message: string;
+  isInternal: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -27,6 +28,10 @@ const ticketReplySchema = new Schema<ITicketReply>(
       trim: true,
       minlength: [1, 'Reply message cannot be empty'],
       maxlength: [5000, 'Reply message cannot exceed 5000 characters'],
+    },
+    isInternal: {
+      type: Boolean,
+      default: false,
     },
   },
   {
