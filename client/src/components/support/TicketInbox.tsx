@@ -34,6 +34,7 @@ function getRequesterDisplay(ticket: SupportTicket): string {
 
 export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [priorityFilter, setPriorityFilter] = useState<'all' | TicketPriority>('all');
 
   if (loading) {
     return (
@@ -87,18 +88,20 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
   }
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const filteredTickets = normalizedQuery
-    ? tickets.filter((ticket) => {
-        const ticketNumber = ticket.ticketNumber.toLowerCase();
-        const subject = (ticket.subject ?? '').toLowerCase();
-        const requesterName = (ticket.requester?.name ?? '').toLowerCase();
-        return (
-          ticketNumber.includes(normalizedQuery) ||
-          subject.includes(normalizedQuery) ||
-          requesterName.includes(normalizedQuery)
-        );
-      })
-    : tickets;
+  const filteredTickets = tickets.filter((ticket) => {
+    const matchesPriority = priorityFilter === 'all' || ticket.priority === priorityFilter;
+    if (!matchesPriority) return false;
+    if (!normalizedQuery) return true;
+
+    const ticketNumber = ticket.ticketNumber.toLowerCase();
+    const subject = (ticket.subject ?? '').toLowerCase();
+    const requesterName = (ticket.requester?.name ?? '').toLowerCase();
+    return (
+      ticketNumber.includes(normalizedQuery) ||
+      subject.includes(normalizedQuery) ||
+      requesterName.includes(normalizedQuery)
+    );
+  });
 
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -110,7 +113,32 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
           </span>
         </div>
 
-        <div className="relative w-full sm:w-72">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2">
+            <select
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value as 'all' | TicketPriority)}
+              aria-label="Filter by priority"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
+            >
+              <option value="all">All priorities</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="urgent">Urgent</option>
+            </select>
+            {priorityFilter !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setPriorityFilter('all')}
+                className="text-xs font-medium text-slate-600 underline hover:text-slate-900"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+
+          <div className="relative w-full sm:w-72">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
@@ -130,6 +158,7 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
               <X className="h-4 w-4" />
             </button>
           )}
+          </div>
         </div>
       </div>
 
