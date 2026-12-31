@@ -6,6 +6,8 @@ import { ClientActivityTimeline } from './activity/ClientActivityTimeline';
 import type { ActivitySource } from './activity/activity';
 import { currentPage, navigation } from './navigation';
 import { ClientProfilePage } from './profile/ClientProfilePage';
+import { ClientJobCreationWizard } from './jobs/ClientJobCreationWizard';
+import type { JobPublisher } from './jobs/jobService';
 import { ClientNotificationPreferences } from './preferences/ClientNotificationPreferences';
 import type { PreferenceService } from './preferences/preferenceService';
 import { createPreviewService, type ClientProfileService } from './profile/profileService';
@@ -21,6 +23,7 @@ interface ClientDashboardLayoutProps {
   activitySource?: ActivitySource | null;
   profileService?: ClientProfileService | null;
   preferenceService?: PreferenceService | null;
+  jobPublisher?: JobPublisher;
   children?: ReactNode;
 }
 
@@ -55,10 +58,11 @@ function ClientAvatar({ name, avatarUrl }: ClientInfo) {
   );
 }
 
-export function ClientDashboardLayout({ client, children, activitySource, profileService, preferenceService }: ClientDashboardLayoutProps) {
+export function ClientDashboardLayout({ client, children, activitySource, profileService, preferenceService, jobPublisher }: ClientDashboardLayoutProps) {
   const [active, setActive] = useState(currentPage);
   const [profileDirty, setProfileDirty] = useState(false);
   const [preferencesDirty, setPreferencesDirty] = useState(false);
+  const [jobDirty, setJobDirty] = useState(false);
   const preview = profileService === undefined && Boolean(createPreviewService);
   const accountId = client?.id?.trim() || (preview ? 'preview' : '');
   const identity = client?.id || client;
@@ -73,7 +77,7 @@ export function ClientDashboardLayout({ client, children, activitySource, profil
     const desktop = window.matchMedia('(min-width: 1024px)');
     function handleNavigation() {
       const next = currentPage();
-      if ((profileDirty || preferencesDirty) && active !== next && !window.confirm('Leave this page and discard unsaved changes?')) {
+      if ((profileDirty || preferencesDirty || jobDirty) && active !== next && !window.confirm('Leave this page and discard unsaved changes?')) {
         window.history.replaceState(window.history.state, '', active.href);
         return;
       }
@@ -86,7 +90,7 @@ export function ClientDashboardLayout({ client, children, activitySource, profil
       desktop.removeEventListener('change', closeMenu);
       window.removeEventListener('hashchange', handleNavigation);
     };
-  }, [active, profileDirty, preferencesDirty]);
+  }, [active, profileDirty, preferencesDirty, jobDirty]);
 
   useEffect(() => {
     const previous = document.title;
@@ -155,6 +159,9 @@ export function ClientDashboardLayout({ client, children, activitySource, profil
           </nav>
           <h1 className="mb-6 mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{active.label}</h1>
           {children === undefined && active === navigation[0] ? <ClientOverview /> : children}
+          {children === undefined && active.href === '#client/jobs/new' && (
+            <ClientJobCreationWizard accountId={client?.id ?? ''} publisher={jobPublisher} onDirty={setJobDirty} />
+          )}
           {children === undefined && active.href === '#client/notifications' && (
             <ClientNotificationPreferences accountId={client?.id ?? ''} service={preferenceService} onDirty={setPreferencesDirty} />
           )}
