@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { getFreelancerEarnings } from './earnings.controller';
 import { getFreelancerOverview } from './freelancer.controller';
 import {
   getFreelancerJobDetail,
@@ -43,5 +44,6 @@ router.patch('/proposals/:proposalId/withdraw', withdrawProposal);
 router.get('/projects', listFreelancerProjects);
 router.get('/projects/:projectId', getFreelancerProjectDetail);
 router.post('/projects/:projectId/milestones/:milestoneId/deliverables', submitMilestoneDeliverable);
+router.get('/earnings', getFreelancerEarnings);
 
 export default router;
