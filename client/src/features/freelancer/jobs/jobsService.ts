@@ -50,7 +50,10 @@ export async function fetchFreelancerJobs(
   limit = 10,
   search = '',
   category = '',
-  skills: string[] = []
+  skills: string[] = [],
+  budgetType = '',
+  minBudget?: number,
+  maxBudget?: number
 ): Promise<JobListResponse> {
   const query = search.trim().toLowerCase();
   const cat = category.trim().toLowerCase();
@@ -67,7 +70,17 @@ export async function fetchFreelancerJobs(
       const jobSkills = job.skills.map((s) => s.toLowerCase());
       const matchesSkills =
         skillSet.length === 0 || skillSet.every((s) => jobSkills.includes(s));
-      return matchesSearch && matchesCategory && matchesSkills;
+      const matchesType = !budgetType || job.budgetType === budgetType;
+      const matchesMin = minBudget === undefined || job.budgetMax >= minBudget;
+      const matchesMax = maxBudget === undefined || job.budgetMin <= maxBudget;
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesSkills &&
+        matchesType &&
+        matchesMin &&
+        matchesMax
+      );
     });
     const start = (page - 1) * limit;
     const items = filtered.slice(start, start + limit);
@@ -82,6 +95,9 @@ export async function fetchFreelancerJobs(
   if (query) params.set('search', search.trim());
   if (cat) params.set('category', category.trim());
   if (skillSet.length > 0) params.set('skills', skills.join(','));
+  if (budgetType) params.set('budgetType', budgetType);
+  if (minBudget !== undefined) params.set('minBudget', String(minBudget));
+  if (maxBudget !== undefined) params.set('maxBudget', String(maxBudget));
   const res = await fetch(`${API_BASE_URL}/v1/freelancer/jobs?${params.toString()}`, {
     credentials: 'include',
   });

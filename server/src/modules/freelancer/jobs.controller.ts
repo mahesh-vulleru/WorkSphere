@@ -40,6 +40,10 @@ export function listFreelancerJobs(req: Request, res: Response): void {
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
+  const budgetType =
+    typeof req.query.budgetType === 'string' ? req.query.budgetType.trim().toLowerCase() : '';
+  const minBudget = req.query.minBudget !== undefined ? Number(req.query.minBudget) : undefined;
+  const maxBudget = req.query.maxBudget !== undefined ? Number(req.query.maxBudget) : undefined;
   const filtered = JOBS.filter((job) => {
     const matchesSearch =
       !search ||
@@ -50,7 +54,17 @@ export function listFreelancerJobs(req: Request, res: Response): void {
     const jobSkills = job.skills.map((s) => s.toLowerCase());
     const matchesSkills =
       requiredSkills.length === 0 || requiredSkills.every((s) => jobSkills.includes(s));
-    return matchesSearch && matchesCategory && matchesSkills;
+    const matchesType = !budgetType || job.budgetType === budgetType;
+    const matchesMin = minBudget === undefined || Number.isNaN(minBudget) || job.budgetMax >= minBudget;
+    const matchesMax = maxBudget === undefined || Number.isNaN(maxBudget) || job.budgetMin <= maxBudget;
+    return (
+      matchesSearch &&
+      matchesCategory &&
+      matchesSkills &&
+      matchesType &&
+      matchesMin &&
+      matchesMax
+    );
   });
   const start = (page - 1) * limit;
   const items = filtered.slice(start, start + limit);
