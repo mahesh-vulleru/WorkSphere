@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, Eye, RefreshCw, Search, Users, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, RefreshCw, Search, Users, UserX, X } from 'lucide-react';
+import { SuspendUserModal } from '../../components/admin/users/SuspendUserModal';
 import { UserDetailPanel } from '../../components/admin/users/UserDetailPanel';
+import { useAuth } from '../../context/AuthContext';
 import { apiRequest } from '../../services/api';
 
 export type DirectoryUserRole = 'Admin' | 'Client' | 'Freelancer' | 'Support';
@@ -40,12 +42,22 @@ function formatJoinedDate(isoDate: string): string {
 }
 
 export function AdminUserDirectoryPage() {
+  const { user: currentUser } = useAuth();
   const [users, setUsers] = useState<DirectoryUser[]>([]);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<'All' | DirectoryUserRole>('All');
   const [statusFilter, setStatusFilter] = useState<'All' | DirectoryUserStatus>('All');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [suspendTarget, setSuspendTarget] = useState<{
+    id: string;
+    name: string;
+    email: string;
+  } | null>(null);
+  const [isSuspending, setIsSuspending] = useState(false);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [suspendedIds, setSuspendedIds] = useState<Record<string, boolean>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -94,10 +106,77 @@ export function AdminUserDirectoryPage() {
   const hasFilters =
     debouncedSearch.length > 0 || roleFilter !== 'All' || statusFilter !== 'All';
 
+  const handleConfirmSuspend = async (reason?: string) => {
+    if (!suspendTarget) return;
+    if (currentUser?.id && suspendTarget.id === currentUser.id) {
+      setActionError('You cannot suspend your own administrator account.');
+      setSuspendTarget(null);
+      return;
+    }
+
+    setIsSuspending(true);
+    setActionError(null);
+    setActionSuccess(null);
+
+    try {
+      await apiRequest(`/admin/users/${encodeURIComponent(suspendTarget.id)}/suspend`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'Suspended', ...(reason ? { reason } : {}) }),
+      });
+
+      setUsers((prev) =>
+        prev.map((u) => (u.id === suspendTarget.id ? { ...u, status: 'Suspended' } : u))
+      );
+      setSuspendedIds((prev) => ({ ...prev, [suspendTarget.id]: true }));
+      setActionSuccess(`${suspendTarget.name} has been suspended.`);
+      setSuspendTarget(null);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'Unable to suspend user account. Please try again.'
+      );
+      setSuspendTarget(null);
+    } finally {
+      setIsSuspending(false);
+    }
+  };
+
   if (selectedUserId) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-        <UserDetailPanel userId={selectedUserId} onBack={() => setSelectedUserId(null)} />
+        {actionSuccess && (
+          <div
+            role="status"
+            className="mb-5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
+          >
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            {actionSuccess}
+          </div>
+        )}
+        {actionError && (
+          <div
+            role="alert"
+            className="mb-5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+          >
+            <AlertCircle className="h-4 w-4 text-rose-600" />
+            {actionError}
+          </div>
+        )}
+        <UserDetailPanel
+          userId={selectedUserId}
+          currentUserId={currentUser?.id}
+          statusOverride={suspendedIds[selectedUserId] ? 'Suspended' : undefined}
+          onBack={() => setSelectedUserId(null)}
+          onRequestSuspend={(target) => setSuspendTarget(target)}
+        />
+        {suspendTarget && (
+          <SuspendUserModal
+            userName={suspendTarget.name}
+            userEmail={suspendTarget.email}
+            isSubmitting={isSuspending}
+            onCancel={() => setSuspendTarget(null)}
+            onConfirm={(reason) => void handleConfirmSuspend(reason)}
+          />
+        )}
       </div>
     );
   }
@@ -316,14 +395,32 @@ export function AdminUserDirectoryPage() {
                         {formatJoinedDate(user.createdAt)}
                       </td>
                       <td className="whitespace-nowrap px-6 py-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedUserId(user.id)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                          View Details
-                        </button>
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedUserId(user.id)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            View Details
+                          </button>
+                          {!isSuspended && user.id !== currentUser?.id && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSuspendTarget({
+                                  id: user.id,
+                                  name: user.name,
+                                  email: user.email,
+                                })
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100"
+                            >
+                              <UserX className="h-3.5 w-3.5" />
+                              Suspend
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -332,6 +429,16 @@ export function AdminUserDirectoryPage() {
             </table>
           </div>
         </div>
+      )}
+
+      {suspendTarget && (
+        <SuspendUserModal
+          userName={suspendTarget.name}
+          userEmail={suspendTarget.email}
+          isSubmitting={isSuspending}
+          onCancel={() => setSuspendTarget(null)}
+          onConfirm={(reason) => void handleConfirmSuspend(reason)}
+        />
       )}
     </div>
   );
