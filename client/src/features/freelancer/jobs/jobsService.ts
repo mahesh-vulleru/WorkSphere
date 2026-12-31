@@ -45,19 +45,34 @@ export const MOCK_JOBS: FreelancerJobSummary[] = [
   },
 ];
 
-export async function fetchFreelancerJobs(page = 1, limit = 10): Promise<JobListResponse> {
+export async function fetchFreelancerJobs(
+  page = 1,
+  limit = 10,
+  search = ''
+): Promise<JobListResponse> {
+  const query = search.trim().toLowerCase();
   if (USE_MOCK) {
     await new Promise((r) => setTimeout(r, 150));
+    const filtered = query
+      ? MOCK_JOBS.filter(
+          (job) =>
+            job.title.toLowerCase().includes(query) ||
+            job.description.toLowerCase().includes(query) ||
+            job.skills.some((s) => s.toLowerCase().includes(query))
+        )
+      : MOCK_JOBS;
     const start = (page - 1) * limit;
-    const items = MOCK_JOBS.slice(start, start + limit);
+    const items = filtered.slice(start, start + limit);
     return {
       items,
       page,
-      total: MOCK_JOBS.length,
-      totalPages: Math.max(1, Math.ceil(MOCK_JOBS.length / limit)),
+      total: filtered.length,
+      totalPages: Math.max(1, Math.ceil(filtered.length / limit)),
     };
   }
-  const res = await fetch(`${API_BASE_URL}/v1/freelancer/jobs?page=${page}&limit=${limit}`, {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (query) params.set('search', search.trim());
+  const res = await fetch(`${API_BASE_URL}/v1/freelancer/jobs?${params.toString()}`, {
     credentials: 'include',
   });
   if (!res.ok) throw new Error(`Failed to load jobs (${res.status})`);
