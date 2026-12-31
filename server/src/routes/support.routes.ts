@@ -1,8 +1,10 @@
 import { Router } from 'express';
 import {
   assignSupportTicket,
+  createDisputeInfoRequest,
   createSupportTicket,
   createTicketReply,
+  getDisputeInfoRequests,
   getSupportAgents,
   getSupportDisputes,
   getSupportMetrics,
@@ -20,6 +22,8 @@ router.use(authenticate, authorizeRoles('Support', 'Admin'));
 router.get('/metrics', getSupportMetrics);
 router.get('/agents', getSupportAgents);
 router.get('/disputes', getSupportDisputes);
+router.get('/disputes/:disputeId/info-requests', getDisputeInfoRequests);
+router.post('/disputes/:disputeId/info-requests', createDisputeInfoRequest);
 router.get('/tickets', getSupportTickets);
 router.post('/tickets', createSupportTicket);
 router.patch('/tickets/:ticketId/assign', assignSupportTicket);

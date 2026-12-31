@@ -2,6 +2,7 @@ import type { NextFunction, Response } from 'express';
 import { Types } from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware';
 import { Dispute } from '../models/Dispute';
+import { DisputeInfoRequest } from '../models/DisputeInfoRequest';
 import { Ticket, type TicketPriority, type TicketStatus } from '../models/Ticket';
 import { TicketReply } from '../models/TicketReply';
 import { User } from '../models/User';
@@ -423,6 +424,101 @@ export async function getSupportDisputes(
     res.status(200).json({
       success: true,
       data: disputes,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getDisputeInfoRequests(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const disputeId = String(req.params.disputeId ?? '');
+    if (!Types.ObjectId.isValid(disputeId)) {
+      res.status(400).json({
+        success: false,
+        message: 'Invalid dispute ID.',
+      });
+      return;
+    }
+
+    const dispute = await Dispute.findById(disputeId);
+    if (!dispute) {
+      res.status(404).json({
+        success: false,
+        message: 'Dispute not found.',
+      });
+      return;
+    }
+
+    const requests = await DisputeInfoRequest.find({ dispute: disputeId })
+      .populate('requestedBy', 'name email role')
+      .sort({ createdAt: 1 });
+
+    res.status(200).json({
+      success: true,
+      data: requests,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createDisputeInfoRequest(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const disputeId = String(req.params.disputeId ?? '');
+    if (!Types.ObjectId.isValid(disputeId)) {
+      res.status(400).json({
+        success: false,
+        message: 'Invalid dispute ID.',
+      });
+      return;
+    }
+
+    const { message } = req.body as { message?: string };
+    if (!message || !message.trim()) {
+      res.status(400).json({
+        success: false,
+        message: 'Request message is required.',
+      });
+      return;
+    }
+
+    if (!req.user?.sub) {
+      res.status(401).json({
+        success: false,
+        message: 'Authentication required.',
+      });
+      return;
+    }
+
+    const dispute = await Dispute.findById(disputeId);
+    if (!dispute) {
+      res.status(404).json({
+        success: false,
+        message: 'Dispute not found.',
+      });
+      return;
+    }
+
+    const infoRequest = await DisputeInfoRequest.create({
+      dispute: disputeId,
+      requestedBy: req.user.sub,
+      message: message.trim(),
+    });
+
+    const populated = await infoRequest.populate('requestedBy', 'name email role');
+
+    res.status(201).json({
+      success: true,
+      data: populated,
     });
   } catch (err) {
     next(err);
