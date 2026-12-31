@@ -3,13 +3,13 @@ import { CheckCircle2, Plus, Save, X } from 'lucide-react';
 import {
   fetchFreelancerProfile,
   updateFreelancerProfile,
-} from '../features/freelancer/profile/profileService';
+} from '../../features/freelancer/profile/profileService';
 import type {
   AvailabilityStatus,
   FreelancerProfileErrors,
   UpdateFreelancerProfileInput,
-} from '../features/freelancer/profile/types';
-import { validateFreelancerProfile } from '../features/freelancer/profile/validation';
+} from '../../features/freelancer/profile/types';
+import { validateFreelancerProfile } from '../../features/freelancer/profile/validation';
 
 const EMPTY_FORM: UpdateFreelancerProfileInput = {
   headline: '',
