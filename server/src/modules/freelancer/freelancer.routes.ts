@@ -1,5 +1,10 @@
 import { Router } from 'express';
 import { getFreelancerEarnings } from './earnings.controller';
+import {
+  listFreelancerNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from './notifications.controller';
 import { getFreelancerOverview } from './freelancer.controller';
 import {
   getFreelancerJobDetail,
@@ -45,5 +50,8 @@ router.get('/projects', listFreelancerProjects);
 router.get('/projects/:projectId', getFreelancerProjectDetail);
 router.post('/projects/:projectId/milestones/:milestoneId/deliverables', submitMilestoneDeliverable);
 router.get('/earnings', getFreelancerEarnings);
+router.get('/notifications', listFreelancerNotifications);
+router.patch('/notifications/read-all', markAllNotificationsRead);
+router.patch('/notifications/:id/read', markNotificationRead);
 
 export default router;
