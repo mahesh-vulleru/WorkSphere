@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { editableProfile, keys, validateProfile } from './ClientProfileValidation';
-import { ownRecord, type ClientProfileService, type ProfileRecord } from './profileService';
+import { ownRecord, type ClientProfileService, type ImageKind, type ProfileRecord } from './profileService';
 
 export function useClientProfile(accountId: string, service: ClientProfileService, onDirty?: (dirty: boolean) => void) {
   const [record, setRecord] = useState<ProfileRecord>();
   const [draft, setDraft] = useState(() => editableProfile({}));
   const [editing, setEditing] = useState(false);
+  const [imageDirty, setImageDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const pending = useRef<AbortController | null>(null);
-  const dirty = editing && keys.some(key => draft[key] !== record?.profile[key]);
+  const dirty = imageDirty || (editing && keys.some(key => draft[key] !== record?.profile[key]));
   const errors = validateProfile(draft);
 
   useEffect(() => {
@@ -84,7 +85,17 @@ export function useClientProfile(accountId: string, service: ClientProfileServic
     }
   }
 
+  async function saveImage(kind: ImageKind, image: Blob | null, signal: AbortSignal) {
+    if (!service.updateImage) throw new Error('Image service unavailable');
+    const updated = ownRecord(await service.updateImage(kind, image, signal), accountId);
+    signal.throwIfAborted();
+    setRecord(updated);
+    setDraft(updated.profile);
+    setMessage('');
+  }
+
   return {
+    saveImage, setImageDirty, imageDirty,
     record, draft, setDraft, editing, saving, dirty, errors, error, message,
     retry: () => setAttempt(value => value + 1), reset, save,
   };
