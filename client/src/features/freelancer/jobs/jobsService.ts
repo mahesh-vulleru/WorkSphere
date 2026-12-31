@@ -1,0 +1,65 @@
+import type { FreelancerJobSummary, JobListResponse } from './types';
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
+
+export const MOCK_JOBS: FreelancerJobSummary[] = [
+  {
+    id: 'job-1',
+    title: 'React + TypeScript Admin Dashboard',
+    clientName: 'Northstar Labs',
+    category: 'Web Development',
+    skills: ['React', 'TypeScript', 'Tailwind CSS'],
+    budgetType: 'fixed',
+    budgetMin: 1200,
+    budgetMax: 1800,
+    currency: 'USD',
+    postedAt: '2026-12-30T09:00:00.000Z',
+    description: 'Build a responsive analytics dashboard consuming REST endpoints.',
+  },
+  {
+    id: 'job-2',
+    title: 'Node.js REST API & MongoDB Schema',
+    clientName: 'Peak Commerce',
+    category: 'Backend Development',
+    skills: ['Node.js', 'Express', 'MongoDB'],
+    budgetType: 'hourly',
+    budgetMin: 35,
+    budgetMax: 55,
+    currency: 'USD',
+    postedAt: '2026-12-29T14:30:00.000Z',
+    description: 'Design and implement secure Express APIs with role-based access control.',
+  },
+  {
+    id: 'job-3',
+    title: 'SaaS Landing Page Redesign',
+    clientName: 'BrightFlow',
+    category: 'UI/UX Design',
+    skills: ['Figma', 'Tailwind CSS', 'React'],
+    budgetType: 'fixed',
+    budgetMin: 700,
+    budgetMax: 1000,
+    currency: 'USD',
+    postedAt: '2026-12-28T11:15:00.000Z',
+    description: 'Modernize our marketing site with mobile-first responsive layouts.',
+  },
+];
+
+export async function fetchFreelancerJobs(page = 1, limit = 10): Promise<JobListResponse> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 150));
+    const start = (page - 1) * limit;
+    const items = MOCK_JOBS.slice(start, start + limit);
+    return {
+      items,
+      page,
+      total: MOCK_JOBS.length,
+      totalPages: Math.max(1, Math.ceil(MOCK_JOBS.length / limit)),
+    };
+  }
+  const res = await fetch(`${API_BASE_URL}/v1/freelancer/jobs?page=${page}&limit=${limit}`, {
+    credentials: 'include',
+  });
+  if (!res.ok) throw new Error(`Failed to load jobs (${res.status})`);
+  return res.json() as Promise<JobListResponse>;
+}

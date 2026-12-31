@@ -1,12 +1,25 @@
 import { Router } from 'express';
 import { getFreelancerOverview } from './freelancer.controller';
+import { listFreelancerJobs } from './jobs.controller';
+import {
+  createPortfolio,
+  deletePortfolio,
+  listPortfolio,
+  reorderPortfolio,
+  updatePortfolio,
+} from './portfolio.controller';
 import { getFreelancerProfile, updateFreelancerProfile } from './profile.controller';
 
 const router = Router();
 
-// Mount at /api/v1/freelancer in server/src/routes/index.ts with auth + requireRole('freelancer')
 router.get('/overview', getFreelancerOverview);
 router.get('/profile', getFreelancerProfile);
 router.patch('/profile', updateFreelancerProfile);
+router.get('/portfolio', listPortfolio);
+router.post('/portfolio', createPortfolio);
+router.patch('/portfolio/reorder', reorderPortfolio);
+router.patch('/portfolio/:id', updatePortfolio);
+router.delete('/portfolio/:id', deletePortfolio);
+router.get('/jobs', listFreelancerJobs);
 
 export default router;
