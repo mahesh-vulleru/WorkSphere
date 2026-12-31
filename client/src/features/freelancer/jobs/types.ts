@@ -14,6 +14,19 @@ export interface FreelancerJobSummary {
   description: string;
 }
 
+export interface JobClientSummary {
+  name: string;
+  location: string;
+  rating: number;
+  jobsPosted: number;
+}
+
+export interface FreelancerJobDetail extends FreelancerJobSummary {
+  requirements: string[];
+  estimatedDuration: string;
+  client: JobClientSummary;
+}
+
 export interface JobListResponse {
   items: FreelancerJobSummary[];
   page: number;

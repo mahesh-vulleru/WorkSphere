@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { getFreelancerOverview } from './freelancer.controller';
-import { listFreelancerJobs } from './jobs.controller';
+import { getFreelancerJobDetail, listFreelancerJobs } from './jobs.controller';
 import {
   createPortfolio,
   deletePortfolio,
@@ -21,5 +21,6 @@ router.patch('/portfolio/reorder', reorderPortfolio);
 router.patch('/portfolio/:id', updatePortfolio);
 router.delete('/portfolio/:id', deletePortfolio);
 router.get('/jobs', listFreelancerJobs);
+router.get('/jobs/:jobId', getFreelancerJobDetail);
 
 export default router;

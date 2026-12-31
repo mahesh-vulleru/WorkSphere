@@ -1,4 +1,4 @@
-import type { FreelancerJobSummary, JobListResponse } from './types';
+import type { FreelancerJobDetail, FreelancerJobSummary, JobListResponse } from './types';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
@@ -103,4 +103,32 @@ export async function fetchFreelancerJobs(
   });
   if (!res.ok) throw new Error(`Failed to load jobs (${res.status})`);
   return res.json() as Promise<JobListResponse>;
+}
+
+export async function fetchFreelancerJobDetail(jobId: string): Promise<FreelancerJobDetail> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 150));
+    const job = MOCK_JOBS.find((j) => j.id === jobId);
+    if (!job) throw new Error('Job not found.');
+    return {
+      ...job,
+      estimatedDuration: job.budgetType === 'fixed' ? '2 - 4 weeks' : '1 - 3 months',
+      requirements: [
+        'Strong experience with the listed skills',
+        'Clean, well-structured, responsive implementation',
+        'Clear async communication and milestone updates',
+      ],
+      client: {
+        name: job.clientName,
+        location: 'United States',
+        rating: 4.8,
+        jobsPosted: 12,
+      },
+    };
+  }
+  const res = await fetch(`${API_BASE_URL}/v1/freelancer/jobs/${encodeURIComponent(jobId)}`, {
+    credentials: 'include',
+  });
+  if (!res.ok) throw new Error(`Failed to load job (${res.status})`);
+  return res.json() as Promise<FreelancerJobDetail>;
 }

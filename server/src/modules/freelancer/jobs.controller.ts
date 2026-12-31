@@ -75,3 +75,27 @@ export function listFreelancerJobs(req: Request, res: Response): void {
     totalPages: Math.max(1, Math.ceil(filtered.length / limit)),
   });
 }
+
+export function getFreelancerJobDetail(req: Request, res: Response): void {
+  const { jobId } = req.params;
+  const job = JOBS.find((j) => j.id === jobId);
+  if (!job) {
+    res.status(404).json({ message: 'Job not found.' });
+    return;
+  }
+  res.status(200).json({
+    ...job,
+    estimatedDuration: job.budgetType === 'fixed' ? '2 - 4 weeks' : '1 - 3 months',
+    requirements: [
+      'Strong experience with the listed skills',
+      'Clean, well-structured, responsive implementation',
+      'Clear async communication and milestone updates',
+    ],
+    client: {
+      name: job.clientName,
+      location: 'United States',
+      rating: 4.8,
+      jobsPosted: 12,
+    },
+  });
+}
