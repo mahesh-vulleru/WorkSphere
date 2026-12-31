@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, Plus, Save, X } from 'lucide-react';
+import { ProfileCompletenessCard } from '../features/freelancer/profile/ProfileCompletenessCard';
 import {
   fetchFreelancerProfile,
   updateFreelancerProfile,
@@ -122,6 +123,8 @@ export function FreelancerProfilePage() {
           {saveMessage}
         </div>
       )}
+
+      <ProfileCompletenessCard profile={form} />
 
       <form
         onSubmit={(e) => void handleSubmit(e)}
