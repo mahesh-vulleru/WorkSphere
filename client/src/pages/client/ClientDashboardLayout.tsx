@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Bell, ChevronRight, Menu, UserRound } from 'lucide-react';
 import { ClientSidebar } from './ClientSidebar';
 import { ClientOverview } from './ClientOverview';
 import { ClientActivityTimeline } from './activity/ClientActivityTimeline';
 import type { ActivitySource } from './activity/activity';
 import { currentPage, navigation } from './navigation';
+import { ClientProfilePage } from './profile/ClientProfilePage';
+import { createPreviewService, type ClientProfileService } from './profile/profileService';
 
 export interface ClientInfo {
+  id?: string;
   name?: string | null;
   avatarUrl?: string | null;
 }
@@ -14,6 +17,7 @@ export interface ClientInfo {
 interface ClientDashboardLayoutProps {
   client?: ClientInfo | null;
   activitySource?: ActivitySource | null;
+  profileService?: ClientProfileService | null;
   children?: ReactNode;
 }
 
@@ -48,8 +52,15 @@ function ClientAvatar({ name, avatarUrl }: ClientInfo) {
   );
 }
 
-export function ClientDashboardLayout({ client, children, activitySource }: ClientDashboardLayoutProps) {
+export function ClientDashboardLayout({ client, children, activitySource, profileService }: ClientDashboardLayoutProps) {
   const [active, setActive] = useState(currentPage);
+  const [profileDirty, setProfileDirty] = useState(false);
+  const preview = profileService === undefined && Boolean(createPreviewService);
+  const accountId = client?.id?.trim() || (preview ? 'preview' : '');
+  const identity = client?.id || client;
+  const service = useMemo(() => preview
+    ? createPreviewService?.(accountId, client?.name ?? '')
+    : profileService, [preview, accountId, identity, client?.name, profileService]);
   const [collapsed, setCollapsed] = useState(readPreference);
   const drawer = useRef<HTMLDialogElement>(null);
   const closeMenu = () => drawer.current?.close();
@@ -57,7 +68,12 @@ export function ClientDashboardLayout({ client, children, activitySource }: Clie
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 1024px)');
     function handleNavigation() {
-      setActive(currentPage());
+      const next = currentPage();
+      if (profileDirty && active !== next && !window.confirm('Leave this page and discard unsaved profile changes?')) {
+        window.history.replaceState(window.history.state, '', active.href);
+        return;
+      }
+      setActive(next);
       closeMenu();
     }
     desktop.addEventListener('change', closeMenu);
@@ -66,7 +82,7 @@ export function ClientDashboardLayout({ client, children, activitySource }: Clie
       desktop.removeEventListener('change', closeMenu);
       window.removeEventListener('hashchange', handleNavigation);
     };
-  }, []);
+  }, [active, profileDirty]);
 
   useEffect(() => {
     const previous = document.title;
@@ -135,6 +151,11 @@ export function ClientDashboardLayout({ client, children, activitySource }: Clie
           </nav>
           <h1 className="mb-6 mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{active.label}</h1>
           {children === undefined && active === navigation[0] ? <ClientOverview /> : children}
+          {children === undefined && active.href === '#client/profile' && (
+            service && accountId ? (
+              <ClientProfilePage accountId={accountId} service={service} preview={preview} onDirty={setProfileDirty} />
+            ) : <p role="status">Profile management is unavailable for this session.</p>
+          )}
           {active === navigation[0] && <ClientActivityTimeline source={activitySource} />}
         </main>
       </div>
