@@ -612,6 +612,9 @@ router.get('/disputes/:id', async (req: AuthenticatedRequest, res: Response) => 
         reason: d.reason,
         description: d.description,
         status: d.status,
+        decisionOutcome: d.decisionOutcome,
+        decisionNotes: d.decisionNotes,
+        decidedAt: d.decidedAt,
         attachments: d.attachments,
         submittedAt: d.createdAt,
         createdAt: d.createdAt,
@@ -620,6 +623,59 @@ router.get('/disputes/:id', async (req: AuthenticatedRequest, res: Response) => 
   } catch (err) {
     console.error('[admin] get dispute error:', (err as Error).message);
     res.status(404).json({ success: false, message: 'Dispute not found.' });
+  }
+});
+
+// PATCH /api/admin/disputes/:id/decision
+router.patch('/disputes/:id/decision', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { outcome, notes } = req.body as { outcome?: unknown; notes?: unknown };
+    const allowedOutcomes = [
+      'Favor Client',
+      'Favor Freelancer',
+      'Split Settlement',
+      'Dismissed',
+    ];
+
+    if (typeof outcome !== 'string' || !allowedOutcomes.includes(outcome)) {
+      res.status(400).json({ success: false, message: 'Please select a valid decision outcome.' });
+      return;
+    }
+
+    if (typeof notes !== 'string' || !notes.trim()) {
+      res.status(400).json({ success: false, message: 'Decision notes are required.' });
+      return;
+    }
+
+    const updated = await Dispute.findByIdAndUpdate(
+      req.params.id,
+      {
+        status: 'Resolved',
+        decisionOutcome: outcome,
+        decisionNotes: notes.trim(),
+        decidedAt: new Date(),
+      },
+      { new: true }
+    ).lean();
+
+    if (!updated) {
+      res.status(404).json({ success: false, message: 'Dispute not found.' });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        id: String(updated._id),
+        status: updated.status,
+        decisionOutcome: updated.decisionOutcome,
+        decisionNotes: updated.decisionNotes,
+        decidedAt: updated.decidedAt,
+      },
+    });
+  } catch (err) {
+    console.error('[admin] record dispute decision error:', (err as Error).message);
+    res.status(500).json({ success: false, message: 'Failed to record dispute decision.' });
   }
 });
 
