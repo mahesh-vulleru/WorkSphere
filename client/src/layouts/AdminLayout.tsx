@@ -1,10 +1,11 @@
-import { Briefcase, LayoutDashboard, Users } from 'lucide-react';
+import { Briefcase, LayoutDashboard, Tag, Users } from 'lucide-react';
 import { DashboardShell, type SidebarNavItem } from '../components/layout/DashboardShell';
 
 const ADMIN_NAV_ITEMS: SidebarNavItem[] = [
   { label: 'Overview Metrics', to: '/admin', icon: LayoutDashboard, end: true },
   { label: 'User Directory', to: '/admin/users', icon: Users },
   { label: 'Job Moderation', to: '/admin/jobs', icon: Briefcase },
+  { label: 'Categories', to: '/admin/categories', icon: Tag },
 ];
 
 export function AdminLayout() {
