@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Briefcase, Clock, RefreshCw } from 'lucide-react';
+import {
+  JobBudgetFilter,
+  type JobBudgetFilterValue,
+} from '../features/freelancer/jobs/JobBudgetFilter';
 import { JobCategoryFilter } from '../features/freelancer/jobs/JobCategoryFilter';
 import { fetchFreelancerJobs } from '../features/freelancer/jobs/jobsService';
 import { JobSearchBar } from '../features/freelancer/jobs/JobSearchBar';
@@ -11,6 +15,11 @@ export function FreelancerJobsPage() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const [budgetFilter, setBudgetFilter] = useState<JobBudgetFilterValue>({
+    budgetType: '',
+    minBudget: '',
+    maxBudget: '',
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -18,14 +27,25 @@ export function FreelancerJobsPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const res = await fetchFreelancerJobs(1, 10, search, category, selectedSkills);
+      const minBudget = budgetFilter.minBudget ? Number(budgetFilter.minBudget) : undefined;
+      const maxBudget = budgetFilter.maxBudget ? Number(budgetFilter.maxBudget) : undefined;
+      const res = await fetchFreelancerJobs(
+        1,
+        10,
+        search,
+        category,
+        selectedSkills,
+        budgetFilter.budgetType,
+        minBudget,
+        maxBudget
+      );
       setJobs(res.items);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load jobs.');
     } finally {
       setIsLoading(false);
     }
-  }, [search, category, selectedSkills]);
+  }, [search, category, selectedSkills, budgetFilter]);
 
   useEffect(() => {
     void loadJobs();
@@ -61,7 +81,10 @@ export function FreelancerJobsPage() {
           </div>
           <JobCategoryFilter value={category} onChange={setCategory} />
         </div>
-        <JobSkillsFilter selected={selectedSkills} onChange={setSelectedSkills} />
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <JobSkillsFilter selected={selectedSkills} onChange={setSelectedSkills} />
+          <JobBudgetFilter value={budgetFilter} onChange={setBudgetFilter} />
+        </div>
       </div>
 
       {isLoading ? (
