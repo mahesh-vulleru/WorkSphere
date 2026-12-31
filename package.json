@@ -1,0 +1,17 @@
+{
+  "name": "worksphere",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WorkSphere — Modern Freelance Marketplace",
+  "scripts": {
+    "install:all": "npm install --prefix client && npm install --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "dev:server": "npm run dev --prefix server",
+    "build:client": "npm run build --prefix client",
+    "build:server": "npm run build --prefix server",
+    "build": "npm run build:server && npm run build:client",
+    "typecheck:client": "npm run typecheck --prefix client",
+    "typecheck:server": "npm run typecheck --prefix server",
+    "typecheck": "npm run typecheck:server && npm run typecheck:client"
+  }
+}
