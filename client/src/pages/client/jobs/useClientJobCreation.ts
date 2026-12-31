@@ -6,11 +6,28 @@ export interface WizardProps {
   accountId: string;
   publisher?: JobPublisher;
   onDirty?: (dirty: boolean) => void;
+  initialJob?: Job;
+  initialStep?: number;
+  initialAttempted?: boolean;
+  contextNotice?: string;
+  onCancel?: () => void;
+  onPublished?: (jobId: string) => void;
 }
 
-export function useClientJobCreation({ accountId, publisher, onDirty }: WizardProps) {
-  const drafts = publisher ? undefined : developmentDrafts;
+export function useClientJobCreation({
+  accountId,
+  publisher,
+  onDirty,
+  initialJob,
+  initialStep = 0,
+  initialAttempted = false,
+  onPublished,
+}: WizardProps) {
+  const drafts = publisher || initialJob ? undefined : developmentDrafts;
   const [initial] = useState(() => {
+    if (initialJob) {
+      return { job: { ...initialJob, skills: [...initialJob.skills] }, error: '' };
+    }
     try {
       return { job: drafts?.load(accountId) ?? emptyJob(), error: '' };
     } catch {
@@ -19,8 +36,8 @@ export function useClientJobCreation({ accountId, publisher, onDirty }: WizardPr
   });
   const [job, setJob] = useState(initial.job);
   const [saved, setSaved] = useState(initial.job);
-  const [step, setStep] = useState(0);
-  const [attempted, setAttempted] = useState(false);
+  const [step, setStep] = useState(() => Math.min(Math.max(0, Math.floor(initialStep)), 3));
+  const [attempted, setAttempted] = useState(initialAttempted);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(initial.error);
   const [notice, setNotice] = useState('');
@@ -100,6 +117,7 @@ export function useClientJobCreation({ accountId, publisher, onDirty }: WizardPr
         if (result.status !== 'published' || !result.jobId.trim()) throw new Error('Missing confirmation');
         setPublished(true);
         setNotice(`Job published. Reference: ${result.jobId}`);
+        onPublished?.(result.jobId);
       } else if (drafts) {
         await drafts.save(accountId, job, controller.signal);
         if (controller.signal.aborted) return;

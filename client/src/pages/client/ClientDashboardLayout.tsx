@@ -7,7 +7,8 @@ import type { ActivitySource } from './activity/activity';
 import { currentPage, navigation } from './navigation';
 import { ClientProfilePage } from './profile/ClientProfilePage';
 import { ClientJobCreationWizard } from './jobs/ClientJobCreationWizard';
-import type { JobPublisher } from './jobs/jobService';
+import { ClientJobManagementPage } from './jobs/ClientJobManagementPage';
+import type { ClientJobsSource, JobPublisher } from './jobs/jobService';
 import { ClientNotificationPreferences } from './preferences/ClientNotificationPreferences';
 import type { PreferenceService } from './preferences/preferenceService';
 import { createPreviewService, type ClientProfileService } from './profile/profileService';
@@ -23,6 +24,7 @@ interface ClientDashboardLayoutProps {
   activitySource?: ActivitySource | null;
   profileService?: ClientProfileService | null;
   preferenceService?: PreferenceService | null;
+  jobsSource?: ClientJobsSource | null;
   jobPublisher?: JobPublisher;
   children?: ReactNode;
 }
@@ -58,7 +60,7 @@ function ClientAvatar({ name, avatarUrl }: ClientInfo) {
   );
 }
 
-export function ClientDashboardLayout({ client, children, activitySource, profileService, preferenceService, jobPublisher }: ClientDashboardLayoutProps) {
+export function ClientDashboardLayout({ client, children, activitySource, profileService, preferenceService, jobsSource, jobPublisher }: ClientDashboardLayoutProps) {
   const [active, setActive] = useState(currentPage);
   const [profileDirty, setProfileDirty] = useState(false);
   const [preferencesDirty, setPreferencesDirty] = useState(false);
@@ -159,6 +161,9 @@ export function ClientDashboardLayout({ client, children, activitySource, profil
           </nav>
           <h1 className="mb-6 mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{active.label}</h1>
           {children === undefined && active === navigation[0] ? <ClientOverview /> : children}
+          {children === undefined && active.href === '#client/jobs' && (
+            <ClientJobManagementPage accountId={accountId} source={jobsSource} jobPublisher={jobPublisher} onDirty={setJobDirty} />
+          )}
           {children === undefined && active.href === '#client/jobs/new' && (
             <ClientJobCreationWizard accountId={client?.id ?? ''} publisher={jobPublisher} onDirty={setJobDirty} />
           )}
