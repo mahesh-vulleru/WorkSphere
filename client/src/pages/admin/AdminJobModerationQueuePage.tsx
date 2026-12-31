@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, Briefcase, CheckCircle2, RefreshCw } from 'lucide-react';
+import { AlertCircle, Briefcase, CheckCircle2, EyeOff, RefreshCw } from 'lucide-react';
 import { ApproveJobModal } from '../../components/admin/jobs/ApproveJobModal';
+import { RemoveJobModal } from '../../components/admin/jobs/RemoveJobModal';
 import { apiRequest } from '../../services/api';
 
 export interface QueuedJob {
@@ -15,6 +16,8 @@ export interface QueuedJob {
   submittedAt?: string;
   createdAt?: string;
   status: string;
+  reported?: boolean;
+  hidden?: boolean;
 }
 
 interface ModerationQueueResponse {
@@ -48,7 +51,9 @@ function formatBudget(job: QueuedJob): string {
 export function AdminJobModerationQueuePage() {
   const [jobs, setJobs] = useState<QueuedJob[]>([]);
   const [approveTarget, setApproveTarget] = useState<{ id: string; title: string } | null>(null);
+  const [hideTarget, setHideTarget] = useState<{ id: string; title: string } | null>(null);
   const [isApproving, setIsApproving] = useState(false);
+  const [isHiding, setIsHiding] = useState(false);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -103,6 +108,39 @@ export function AdminJobModerationQueuePage() {
       setApproveTarget(null);
     } finally {
       setIsApproving(false);
+    }
+  };
+
+  const handleConfirmHide = async (reason?: string) => {
+    if (!hideTarget || isHiding) return;
+
+    setIsHiding(true);
+    setActionError(null);
+    setActionSuccess(null);
+
+    try {
+      await apiRequest(`/admin/jobs/${encodeURIComponent(hideTarget.id)}/hide`, {
+        method: 'PATCH',
+        body: JSON.stringify({ hidden: true, ...(reason ? { reason } : {}) }),
+      });
+
+      // Keep the record visible for Admin review with Hidden visibility status.
+      setJobs((prev) =>
+        prev.map((j) =>
+          j.id === hideTarget.id ? { ...j, hidden: true, status: 'Hidden' } : j
+        )
+      );
+      setActionSuccess(`Hidden "${hideTarget.title}" from public job discovery.`);
+      setHideTarget(null);
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to hide job. Ensure PATCH /api/admin/jobs/:id/hide is available.'
+      );
+      setHideTarget(null);
+    } finally {
+      setIsHiding(false);
     }
   };
 
@@ -256,22 +294,41 @@ export function AdminJobModerationQueuePage() {
                       {formatDate(job.submittedAt ?? job.createdAt)}
                     </td>
                     <td className="whitespace-nowrap px-6 py-4">
-                      <span className="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-200/80">
-                        {job.status}
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${
+                          job.hidden || job.status === 'Hidden'
+                            ? 'bg-slate-100 text-slate-700 ring-slate-200/80'
+                            : 'bg-amber-50 text-amber-700 ring-amber-200/80'
+                        }`}
+                      >
+                        {job.hidden ? 'Hidden' : job.status}
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-6 py-4 text-right">
-                      {job.status === 'Pending' && (
-                        <button
-                          type="button"
-                          disabled={isApproving}
-                          onClick={() => setApproveTarget({ id: job.id, title: job.title })}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          Approve
-                        </button>
-                      )}
+                      <div className="inline-flex items-center justify-end gap-2">
+                        {job.status === 'Pending' && !job.hidden && (
+                          <button
+                            type="button"
+                            disabled={isApproving}
+                            onClick={() => setApproveTarget({ id: job.id, title: job.title })}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Approve
+                          </button>
+                        )}
+                        {(job.reported || job.status === 'Flagged') && !job.hidden && (
+                          <button
+                            type="button"
+                            disabled={isHiding}
+                            onClick={() => setHideTarget({ id: job.id, title: job.title })}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            <EyeOff className="h-3.5 w-3.5" />
+                            Hide Job
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -287,6 +344,31 @@ export function AdminJobModerationQueuePage() {
           isSubmitting={isApproving}
           onCancel={() => setApproveTarget(null)}
           onConfirm={() => void handleConfirmApprove()}
+        />
+      )}
+
+      {hideTarget && (
+        <RemoveJobModal
+          job={{
+            id: hideTarget.id,
+            title: hideTarget.title,
+            clientName: '',
+            clientEmail: '',
+            category: '',
+            budgetMin: 0,
+            budgetMax: 0,
+            budgetType: 'Fixed',
+            postedAt: '',
+            status: 'Flagged',
+            hidden: false,
+            description: '',
+            skills: [],
+            proposalCount: 0,
+            moderationHistory: [],
+          }}
+          isSubmitting={isHiding}
+          onCancel={() => setHideTarget(null)}
+          onConfirm={(reason) => void handleConfirmHide(reason)}
         />
       )}
     </div>

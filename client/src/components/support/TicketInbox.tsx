@@ -34,7 +34,8 @@ function getRequesterDisplay(ticket: SupportTicket): string {
 
 export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | TicketStatus>('all');
+  const [priorityFilter, setPriorityFilter] = useState<'all' | TicketPriority>('all');
+  const [assigneeFilter, setAssigneeFilter] = useState<string>('all');
 
   if (loading) {
     return (
@@ -87,10 +88,25 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
     );
   }
 
+  const assignedAgents = Array.from(
+    new Map(
+      tickets
+        .filter((t) => t.assignee)
+        .map((t) => [t.assignee!._id, t.assignee!])
+    ).values()
+  );
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredTickets = tickets.filter((ticket) => {
-    const matchesStatus = statusFilter === 'all' || ticket.status === statusFilter;
-    if (!matchesStatus) return false;
+    const matchesPriority = priorityFilter === 'all' || ticket.priority === priorityFilter;
+    if (!matchesPriority) return false;
+    const matchesAssignee =
+      assigneeFilter === 'all'
+        ? true
+        : assigneeFilter === 'unassigned'
+          ? !ticket.assignee
+          : ticket.assignee?._id === assigneeFilter;
+    if (!matchesAssignee) return false;
     if (!normalizedQuery) return true;
 
     const ticketNumber = ticket.ticketNumber.toLowerCase();
@@ -116,21 +132,47 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
             <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'all' | TicketStatus)}
-              aria-label="Filter by status"
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value as 'all' | TicketPriority)}
+              aria-label="Filter by priority"
               className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
             >
-              <option value="all">All statuses</option>
-              <option value="open">Open</option>
-              <option value="assigned">Assigned</option>
-              <option value="waiting">Waiting</option>
-              <option value="resolved">Resolved</option>
+              <option value="all">All priorities</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="urgent">Urgent</option>
             </select>
-            {statusFilter !== 'all' && (
+            {priorityFilter !== 'all' && (
               <button
                 type="button"
-                onClick={() => setStatusFilter('all')}
+                onClick={() => setPriorityFilter('all')}
+                className="text-xs font-medium text-slate-600 underline hover:text-slate-900"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <select
+              value={assigneeFilter}
+              onChange={(e) => setAssigneeFilter(e.target.value)}
+              aria-label="Filter by assigned agent"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
+            >
+              <option value="all">All agents</option>
+              <option value="unassigned">Unassigned</option>
+              {assignedAgents.map((agent) => (
+                <option key={agent._id} value={agent._id}>
+                  {agent.name || agent.email}
+                </option>
+              ))}
+            </select>
+            {assigneeFilter !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setAssigneeFilter('all')}
                 className="text-xs font-medium text-slate-600 underline hover:text-slate-900"
               >
                 Reset
@@ -139,25 +181,25 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
           </div>
 
           <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by #, subject, or requester..."
-              aria-label="Search tickets"
-              className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-600"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by #, subject, or requester..."
+            aria-label="Search tickets"
+            className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-600"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
           </div>
         </div>
       </div>
