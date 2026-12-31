@@ -1,10 +1,7 @@
 import crypto from 'node:crypto';
 import type { Request, Response } from 'express';
-<<<<<<< HEAD
 import { env } from '../config/env';
-=======
 import type { AuthenticatedRequest } from '../middleware/auth.middleware';
->>>>>>> origin/main
 import { User, type UserRole } from '../models/User';
 import { signJwt } from '../utils/jwt.util';
 import { hashPassword, verifyPassword } from '../utils/password.util';
