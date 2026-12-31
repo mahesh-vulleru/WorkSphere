@@ -74,3 +74,34 @@ export async function fetchFreelancerProjectDetail(projectId: string): Promise<F
   if (!res.ok) throw new Error(`Failed to load project (${res.status})`);
   return res.json() as Promise<FreelancerProject>;
 }
+
+export async function submitMilestoneDeliverable(
+  projectId: string,
+  milestoneId: string,
+  note: string,
+  url: string
+): Promise<FreelancerProject> {
+  if (USE_MOCK) {
+    const project = mockProjects.find((p) => p.id === projectId);
+    if (!project) throw new Error('Project not found.');
+    const ms = project.milestones.find((m) => m.id === milestoneId);
+    if (!ms) throw new Error('Milestone not found.');
+    ms.deliverableNote = note.trim();
+    ms.deliverableUrl = url.trim();
+    ms.status = 'submitted';
+    return { ...project, milestones: [...project.milestones] };
+  }
+  const res = await fetch(
+    `${API_BASE_URL}/v1/freelancer/projects/${encodeURIComponent(
+      projectId
+    )}/milestones/${encodeURIComponent(milestoneId)}/deliverables`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ note: note.trim(), url: url.trim() }),
+    }
+  );
+  if (!res.ok) throw new Error(`Failed to submit deliverable (${res.status})`);
+  return res.json() as Promise<FreelancerProject>;
+}
