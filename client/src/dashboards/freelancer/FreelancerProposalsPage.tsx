@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { fetchMyProposals } from '../features/freelancer/proposals/proposalsService';
+import { fetchMyProposals, withdrawProposal } from '../features/freelancer/proposals/proposalsService';
 import type { FreelancerProposal, ProposalStatus } from '../features/freelancer/proposals/types';
 
 const STATUS_STYLES: Record<ProposalStatus, string> = {
@@ -14,6 +14,7 @@ const STATUS_STYLES: Record<ProposalStatus, string> = {
 export function FreelancerProposalsPage() {
   const [proposals, setProposals] = useState<FreelancerProposal[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [withdrawingId, setWithdrawingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadProposals = useCallback(async () => {
@@ -27,6 +28,19 @@ export function FreelancerProposalsPage() {
       setIsLoading(false);
     }
   }, []);
+
+  const handleWithdraw = async (proposalId: string) => {
+    setError(null);
+    setWithdrawingId(proposalId);
+    try {
+      const updated = await withdrawProposal(proposalId);
+      setProposals((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to withdraw proposal.');
+    } finally {
+      setWithdrawingId(null);
+    }
+  };
 
   useEffect(() => {
     void loadProposals();
@@ -87,11 +101,23 @@ export function FreelancerProposalsPage() {
                   {new Date(proposal.submittedAt).toLocaleDateString()}
                 </p>
               </div>
-              <span
-                className={`w-fit rounded-full px-3 py-1 text-xs font-semibold capitalize ${STATUS_STYLES[proposal.status]}`}
-              >
-                {proposal.status}
-              </span>
+              <div className="flex items-center gap-2">
+                <span
+                  className={`w-fit rounded-full px-3 py-1 text-xs font-semibold capitalize ${STATUS_STYLES[proposal.status]}`}
+                >
+                  {proposal.status}
+                </span>
+                {(proposal.status === 'pending' || proposal.status === 'shortlisted') && (
+                  <button
+                    type="button"
+                    onClick={() => void handleWithdraw(proposal.id)}
+                    disabled={withdrawingId === proposal.id}
+                    className="rounded-lg border border-rose-200 px-3 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                  >
+                    {withdrawingId === proposal.id ? 'Withdrawing...' : 'Withdraw'}
+                  </button>
+                )}
+              </div>
             </article>
           ))}
         </div>

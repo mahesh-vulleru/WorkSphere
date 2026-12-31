@@ -78,3 +78,18 @@ export function createProposal(req: Request, res: Response): void {
   proposalStore.unshift(record);
   res.status(201).json(record);
 }
+
+export function withdrawProposal(req: Request, res: Response): void {
+  const { proposalId } = req.params;
+  const proposal = proposalStore.find((p) => p.id === proposalId);
+  if (!proposal) {
+    res.status(404).json({ message: 'Proposal not found.' });
+    return;
+  }
+  if (proposal.status !== 'pending' && proposal.status !== 'shortlisted') {
+    res.status(400).json({ message: 'Only pending or shortlisted proposals can be withdrawn.' });
+    return;
+  }
+  proposal.status = 'withdrawn';
+  res.status(200).json(proposal);
+}
