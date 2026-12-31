@@ -11,6 +11,7 @@ import { UnauthorizedPage } from './pages/UnauthorizedPage';
 import { AdminJobsPage } from './pages/admin/AdminJobsPage';
 import { AdminOverviewPage } from './pages/admin/AdminOverviewPage';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
+import { SupportDashboardPage } from './pages/support/SupportDashboardPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 
@@ -89,16 +90,7 @@ export default function App() {
           {/* Support Module */}
           <Route element={<ProtectedRoute allowedRoles={['Support']} />}>
             <Route path="/support" element={<SupportLayout />}>
-              <Route
-                index
-                element={
-                  <ModulePlaceholderPage
-                    title="Support Dashboard"
-                    owner="Support Module Owner"
-                    description="Shared layout and navigation are ready. Implement ticket queues, dispute resolution, and trust & safety workflows here."
-                  />
-                }
-              />
+              <Route index element={<SupportDashboardPage />} />
               <Route
                 path="*"
                 element={
