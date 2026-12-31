@@ -99,3 +99,25 @@ export function getFreelancerJobDetail(req: Request, res: Response): void {
     },
   });
 }
+
+const savedJobs = new Set<string>(['job-1']);
+
+export function listSavedJobs(_req: Request, res: Response): void {
+  res.status(200).json(Array.from(savedJobs));
+}
+
+export function saveJob(req: Request, res: Response): void {
+  const { jobId } = req.params;
+  if (!JOBS.some((j) => j.id === jobId)) {
+    res.status(404).json({ message: 'Job not found.' });
+    return;
+  }
+  savedJobs.add(jobId);
+  res.status(200).json(Array.from(savedJobs));
+}
+
+export function unsaveJob(req: Request, res: Response): void {
+  const { jobId } = req.params;
+  savedJobs.delete(jobId);
+  res.status(200).json(Array.from(savedJobs));
+}

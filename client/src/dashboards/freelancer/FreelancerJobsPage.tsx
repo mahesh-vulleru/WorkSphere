@@ -8,10 +8,13 @@ import { JobCategoryFilter } from '../features/freelancer/jobs/JobCategoryFilter
 import { fetchFreelancerJobs } from '../features/freelancer/jobs/jobsService';
 import { JobSearchBar } from '../features/freelancer/jobs/JobSearchBar';
 import { JobSkillsFilter } from '../features/freelancer/jobs/JobSkillsFilter';
+import { SaveJobButton } from '../features/freelancer/jobs/SaveJobButton';
+import { fetchSavedJobIds, toggleSavedJob } from '../features/freelancer/jobs/savedJobsService';
 import type { FreelancerJobSummary } from '../features/freelancer/jobs/types';
 
 export function FreelancerJobsPage() {
   const [jobs, setJobs] = useState<FreelancerJobSummary[]>([]);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
@@ -29,23 +32,36 @@ export function FreelancerJobsPage() {
     try {
       const minBudget = budgetFilter.minBudget ? Number(budgetFilter.minBudget) : undefined;
       const maxBudget = budgetFilter.maxBudget ? Number(budgetFilter.maxBudget) : undefined;
-      const res = await fetchFreelancerJobs(
-        1,
-        10,
-        search,
-        category,
-        selectedSkills,
-        budgetFilter.budgetType,
-        minBudget,
-        maxBudget
-      );
+      const [res, saved] = await Promise.all([
+        fetchFreelancerJobs(
+          1,
+          10,
+          search,
+          category,
+          selectedSkills,
+          budgetFilter.budgetType,
+          minBudget,
+          maxBudget
+        ),
+        fetchSavedJobIds(),
+      ]);
       setJobs(res.items);
+      setSavedIds(saved);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load jobs.');
     } finally {
       setIsLoading(false);
     }
   }, [search, category, selectedSkills, budgetFilter]);
+
+  const handleToggleSave = async (jobId: string) => {
+    const isSaved = savedIds.includes(jobId);
+    try {
+      setSavedIds(await toggleSavedJob(jobId, !isSaved));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to update saved job.');
+    }
+  };
 
   useEffect(() => {
     void loadJobs();
@@ -122,10 +138,16 @@ export function FreelancerJobsPage() {
                     {job.clientName} · {job.category}
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                  <Briefcase className="h-3.5 w-3.5" />
-                  {formatBudget(job)}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                    <Briefcase className="h-3.5 w-3.5" />
+                    {formatBudget(job)}
+                  </span>
+                  <SaveJobButton
+                    saved={savedIds.includes(job.id)}
+                    onToggle={() => void handleToggleSave(job.id)}
+                  />
+                </div>
               </div>
               <p className="mt-3 text-sm text-slate-600">{job.description}</p>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
