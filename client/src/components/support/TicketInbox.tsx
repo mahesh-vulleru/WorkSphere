@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertCircle, Inbox, RefreshCw, Search, X } from 'lucide-react';
 import type { SupportTicket, TicketPriority, TicketStatus } from '../../services/supportService';
 
@@ -32,10 +32,17 @@ function getRequesterDisplay(ticket: SupportTicket): string {
   return ticket.requester.name || ticket.requester.email || 'Unknown requester';
 }
 
+const PAGE_SIZE = 10;
+
 export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [priorityFilter, setPriorityFilter] = useState<'all' | TicketPriority>('all');
   const [assigneeFilter, setAssigneeFilter] = useState<string>('all');
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, priorityFilter, assigneeFilter, tickets]);
 
   if (loading) {
     return (
@@ -118,6 +125,13 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
       requesterName.includes(normalizedQuery)
     );
   });
+
+  const totalPages = Math.max(1, Math.ceil(filteredTickets.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedTickets = filteredTickets.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
+  );
 
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -225,7 +239,7 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 bg-white">
-                {filteredTickets.map((ticket) => (
+                {paginatedTickets.map((ticket) => (
                   <tr key={ticket._id} className="hover:bg-slate-50">
                     <td className="whitespace-nowrap px-6 py-4 font-mono text-sm font-medium text-slate-900">
                       {ticket.ticketNumber}
@@ -255,7 +269,7 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
 
           {/* Mobile card list */}
           <div className="divide-y divide-slate-200 md:hidden">
-            {filteredTickets.map((ticket) => (
+            {paginatedTickets.map((ticket) => (
               <div key={ticket._id} className="space-y-2 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-sm font-semibold text-slate-900">
@@ -277,6 +291,31 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
                 </div>
               </div>
             ))}
+          </div>
+
+          <div className="flex items-center justify-between border-t border-slate-200 px-6 py-3">
+            <p className="text-xs text-slate-600">
+              Page <span className="font-medium text-slate-900">{safePage}</span> of{' '}
+              <span className="font-medium text-slate-900">{totalPages}</span>
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={safePage <= 1}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                disabled={safePage >= totalPages}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
           </div>
         </>
       )}
