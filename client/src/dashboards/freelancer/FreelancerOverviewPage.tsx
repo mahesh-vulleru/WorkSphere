@@ -8,6 +8,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { DashboardActivityTimeline } from '../../features/freelancer/overview/DashboardActivityTimeline';
+import { FreelancerPerformanceAnalytics } from '../../features/freelancer/overview/FreelancerPerformanceAnalytics';
 import { ProfileViewsAnalytics } from '../../features/freelancer/overview/ProfileViewsAnalytics';
 import { QuickActionsPanel } from '../../features/freelancer/overview/QuickActionsPanel';
 import {
@@ -152,6 +153,8 @@ export function FreelancerOverviewPage({
           )}
 
           <QuickActionsPanel />
+
+          <FreelancerPerformanceAnalytics />
 
           <div className="grid gap-6 lg:grid-cols-2">
             <ProfileViewsAnalytics />
