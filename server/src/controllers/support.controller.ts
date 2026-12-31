@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware';
 import { Ticket, type TicketPriority, type TicketStatus } from '../models/Ticket';
 import { TicketReply } from '../models/TicketReply';
+import { User } from '../models/User';
 
 const VALID_PRIORITIES: TicketPriority[] = ['low', 'medium', 'high', 'urgent'];
 
@@ -221,6 +222,94 @@ export async function createTicketReply(
     res.status(201).json({
       success: true,
       data: populated,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getSupportAgents(
+  _req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const agents = await User.find({ role: 'Support', status: 'Active' })
+      .select('name email role')
+      .sort({ name: 1 });
+
+    res.status(200).json({
+      success: true,
+      data: agents,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function assignSupportTicket(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const ticketId = String(req.params.ticketId ?? '');
+    if (!Types.ObjectId.isValid(ticketId)) {
+      res.status(400).json({
+        success: false,
+        message: 'Invalid ticket ID.',
+      });
+      return;
+    }
+
+    const { assigneeId } = req.body as { assigneeId?: string | null };
+    const ticket = await Ticket.findById(ticketId);
+    if (!ticket) {
+      res.status(404).json({
+        success: false,
+        message: 'Ticket not found.',
+      });
+      return;
+    }
+
+    if (assigneeId === null || assigneeId === '') {
+      ticket.assignee = null;
+    } else {
+      if (!Types.ObjectId.isValid(String(assigneeId))) {
+        res.status(400).json({
+          success: false,
+          message: 'Invalid agent ID.',
+        });
+        return;
+      }
+
+      const agent = await User.findById(assigneeId);
+      if (!agent) {
+        res.status(404).json({
+          success: false,
+          message: 'Support agent not found.',
+        });
+        return;
+      }
+
+      if (agent.role !== 'Support' || agent.status !== 'Active') {
+        res.status(400).json({
+          success: false,
+          message: 'Selected user is not an eligible active support agent.',
+        });
+        return;
+      }
+
+      ticket.assignee = agent._id as Types.ObjectId;
+    }
+
+    await ticket.save();
+    await ticket.populate('requester', 'name email role');
+    await ticket.populate('assignee', 'name email role');
+
+    res.status(200).json({
+      success: true,
+      data: ticket,
     });
   } catch (err) {
     next(err);
