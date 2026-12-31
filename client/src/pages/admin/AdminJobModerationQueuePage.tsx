@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, Briefcase, RefreshCw } from 'lucide-react';
+import { AlertCircle, Briefcase, CheckCircle2, RefreshCw } from 'lucide-react';
+import { ApproveJobModal } from '../../components/admin/jobs/ApproveJobModal';
 import { apiRequest } from '../../services/api';
 
 export interface QueuedJob {
@@ -46,6 +47,10 @@ function formatBudget(job: QueuedJob): string {
 
 export function AdminJobModerationQueuePage() {
   const [jobs, setJobs] = useState<QueuedJob[]>([]);
+  const [approveTarget, setApproveTarget] = useState<{ id: string; title: string } | null>(null);
+  const [isApproving, setIsApproving] = useState(false);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,6 +78,34 @@ export function AdminJobModerationQueuePage() {
     void loadQueue();
   }, [loadQueue]);
 
+  const handleConfirmApprove = async () => {
+    if (!approveTarget || isApproving) return;
+
+    setIsApproving(true);
+    setActionError(null);
+    setActionSuccess(null);
+
+    try {
+      await apiRequest(`/admin/jobs/${encodeURIComponent(approveTarget.id)}/approve`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'Approved' }),
+      });
+
+      setJobs((prev) => prev.filter((j) => j.id !== approveTarget.id));
+      setActionSuccess(`Approved "${approveTarget.title}".`);
+      setApproveTarget(null);
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to approve job. Ensure PATCH /api/admin/jobs/:id/approve is available.'
+      );
+      setApproveTarget(null);
+    } finally {
+      setIsApproving(false);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Header */}
@@ -99,6 +132,26 @@ export function AdminJobModerationQueuePage() {
           Refresh
         </button>
       </header>
+
+      {/* Feedback Banners */}
+      {actionSuccess && (
+        <div
+          role="status"
+          className="mb-5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
+        >
+          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+          {actionSuccess}
+        </div>
+      )}
+      {actionError && (
+        <div
+          role="alert"
+          className="mb-5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+        >
+          <AlertCircle className="h-4 w-4 text-rose-600" />
+          {actionError}
+        </div>
+      )}
 
       {/* Loading State */}
       {isLoading ? (
@@ -181,6 +234,9 @@ export function AdminJobModerationQueuePage() {
                   <th scope="col" className="px-6 py-3.5">
                     Status
                   </th>
+                  <th scope="col" className="px-6 py-3.5 text-right">
+                    Action
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -204,12 +260,34 @@ export function AdminJobModerationQueuePage() {
                         {job.status}
                       </span>
                     </td>
+                    <td className="whitespace-nowrap px-6 py-4 text-right">
+                      {job.status === 'Pending' && (
+                        <button
+                          type="button"
+                          disabled={isApproving}
+                          onClick={() => setApproveTarget({ id: job.id, title: job.title })}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Approve
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         </div>
+      )}
+
+      {approveTarget && (
+        <ApproveJobModal
+          jobTitle={approveTarget.title}
+          isSubmitting={isApproving}
+          onCancel={() => setApproveTarget(null)}
+          onConfirm={() => void handleConfirmApprove()}
+        />
       )}
     </div>
   );
