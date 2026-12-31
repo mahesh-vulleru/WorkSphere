@@ -41,15 +41,31 @@ function Wizard(props: WizardProps) {
     setGeneration(n => n + 1);
   }
 
+  function handleCancel() {
+    if (!props.onCancel) return;
+    if (dirty && !window.confirm('Leave this draft editor and discard unsaved changes?')) return;
+    props.onCancel();
+  }
+
   if (published) return (
     <section className="space-y-4 rounded-xl bg-white p-6">
       <p role="status" className="font-semibold text-emerald-800">{notice}</p>
-      <button type="button" className={secondary} onClick={startOver}>Create another job</button>
+      <div className="flex flex-wrap gap-2">
+        {props.onCancel && (
+          <button type="button" className={secondary} onClick={props.onCancel}>Back to Manage Jobs</button>
+        )}
+        <button type="button" className={secondary} onClick={startOver}>Create another job</button>
+      </div>
     </section>
   );
 
   return (
     <div className="min-w-0">
+      {props.contextNotice && (
+        <p role="status" className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          {props.contextNotice}
+        </p>
+      )}
       {local && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
         Development only · Save a draft for this account in the current browser tab. Publication is unavailable.
       </p>}
@@ -59,8 +75,11 @@ function Wizard(props: WizardProps) {
         <h2 tabIndex={-1} ref={title} className="text-lg font-semibold outline-none">
           Step {step + 1} of 4 · {steps[step]}
         </h2>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {dirty && <span className="text-sm font-medium text-amber-800">Unsaved changes</span>}
+          {props.onCancel && (
+            <button type="button" className={secondary} disabled={busy} onClick={handleCancel}>Back to Manage Jobs</button>
+          )}
           <button type="button" className={secondary} disabled={busy} onClick={() => dialog.current?.showModal()}>Reset form</button>
         </div>
       </div>
