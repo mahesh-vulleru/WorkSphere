@@ -25,12 +25,13 @@ import { AdminDisputesPage } from './pages/admin/AdminDisputesPage';
 
 // Support
 import { SupportDashboardPage } from './pages/support/SupportDashboardPage';
+import { TicketInbox } from './components/support/TicketInbox';
 
 // Client
 import { ClientOverview } from './pages/client/ClientOverview';
 import { ClientActivityTimeline } from './pages/client/activity/ClientActivityTimeline';
 import { AuthenticatedClientJobCreation } from './pages/client/jobs/ClientJobCreationWizard';
-import { ClientProfilePage } from './pages/client/profile/ClientProfilePage';
+import { AuthenticatedClientProfile } from './pages/client/profile/ClientProfilePage';
 import { AuthenticatedClientPreferences } from './pages/client/preferences/ClientNotificationPreferences';
 
 // Freelancer
@@ -73,7 +74,7 @@ export default function App() {
               <Route index element={<ClientOverview />} />
               <Route path="activity" element={<ClientActivityTimeline />} />
               <Route path="jobs/new" element={<AuthenticatedClientJobCreation />} />
-              <Route path="profile" element={<ClientProfilePage />} />
+              <Route path="profile" element={<AuthenticatedClientProfile />} />
               <Route path="preferences" element={<AuthenticatedClientPreferences />} />
               <Route path="communication" element={<AuthenticatedClientPreferences />} />
             </Route>
@@ -96,6 +97,34 @@ export default function App() {
           <Route element={<ProtectedRoute allowedRoles={['Support']} />}>
             <Route path="/support" element={<SupportLayout />}>
               <Route index element={<SupportDashboardPage />} />
+              <Route
+                path="tickets"
+                element={
+                  <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+                    <TicketInbox />
+                  </div>
+                }
+              />
+              <Route
+                path="disputes"
+                element={
+                  <ModulePlaceholderPage
+                    title="Support Disputes"
+                    owner="Support Module Owner"
+                    description="Dispute triage and escalation workflows will appear here."
+                  />
+                }
+              />
+              <Route
+                path="safety"
+                element={
+                  <ModulePlaceholderPage
+                    title="Trust & Safety"
+                    owner="Support Module Owner"
+                    description="Platform safety monitoring and flagged-account reviews will appear here."
+                  />
+                }
+              />
               <Route
                 path="*"
                 element={

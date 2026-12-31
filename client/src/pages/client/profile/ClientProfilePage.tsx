@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Copy, Pencil } from 'lucide-react';
+import { useAuth } from '../../../context/AuthContext';
 import { ClientProfileCompletion } from './ClientProfileCompletion';
 import { ClientProfileForm } from './ClientProfileForm';
 import { ClientProfilePreview } from './ClientProfilePreview';
 import { fields, keys } from './ClientProfileValidation';
-import type { ClientProfileService, ImageKind } from './profileService';
+import { createPreviewService, type ClientProfileService, type ImageKind } from './profileService';
 import { ClientLogoUploader } from './images/ClientLogoUploader';
 import { useClientProfile } from './useClientProfile';
 
@@ -13,6 +14,24 @@ interface Props {
   service: ClientProfileService;
   preview?: boolean;
   onDirty?: (dirty: boolean) => void;
+}
+
+export function AuthenticatedClientProfile() {
+  const { user, isAuthenticated, isInitializing } = useAuth();
+  const service = useMemo(
+    () => (user?.id ? createPreviewService?.(user.id, user.name) : undefined),
+    [user?.id, user?.name]
+  );
+
+  if (isInitializing) return <p role="status">Loading session…</p>;
+  if (!isAuthenticated || user?.role !== 'Client') {
+    return <p role="alert">Sign in with an active client account to view your profile.</p>;
+  }
+  if (!service) {
+    return <p role="status">Profile service is unavailable in this environment.</p>;
+  }
+
+  return <ClientProfilePage accountId={user.id} service={service} preview />;
 }
 
 export function ClientProfilePage(props: Props) {
