@@ -69,3 +69,25 @@ export async function registerUser(payload: {
 export function getDashboardPathForRole(role: AuthRole): string {
   return ROLE_DASHBOARD_PATHS[role] || '/';
 }
+
+export async function requestPasswordReset(email: string): Promise<{ message: string }> {
+  const response = await fetch(`${AUTH_API_URL}/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+
+  const data = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    message?: string;
+  } | null;
+
+  if (!response.ok || !data?.success) {
+    throw new Error(data?.message || 'Unable to send reset link. Please try again.');
+  }
+
+  return {
+    message:
+      data.message || 'If an account with that email exists, a password reset link has been sent.',
+  };
+}
