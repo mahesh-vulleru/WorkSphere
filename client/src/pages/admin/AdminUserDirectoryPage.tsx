@@ -42,6 +42,7 @@ export function AdminUserDirectoryPage() {
   const [users, setUsers] = useState<DirectoryUser[]>([]);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'All' | DirectoryUserRole>('All');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,13 +53,15 @@ export function AdminUserDirectoryPage() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const loadUsers = useCallback(async (query: string) => {
+  const loadUsers = useCallback(async (query: string, role: 'All' | DirectoryUserRole) => {
     setIsLoading(true);
     setError(null);
     try {
-      const endpoint = query
-        ? `/admin/users?search=${encodeURIComponent(query)}`
-        : '/admin/users';
+      const params = new URLSearchParams();
+      if (query) params.set('search', query);
+      if (role !== 'All') params.set('role', role);
+      const queryString = params.toString();
+      const endpoint = queryString ? `/admin/users?${queryString}` : '/admin/users';
       const response = await apiRequest<AdminUserDirectoryResponse>(endpoint);
       setUsers(Array.isArray(response.data) ? response.data : []);
     } catch (err) {
@@ -74,8 +77,10 @@ export function AdminUserDirectoryPage() {
   }, []);
 
   useEffect(() => {
-    void loadUsers(debouncedSearch);
-  }, [debouncedSearch, loadUsers]);
+    void loadUsers(debouncedSearch, roleFilter);
+  }, [debouncedSearch, roleFilter, loadUsers]);
+
+  const hasFilters = debouncedSearch.length > 0 || roleFilter !== 'All';
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -95,7 +100,7 @@ export function AdminUserDirectoryPage() {
 
         <button
           type="button"
-          onClick={() => void loadUsers(debouncedSearch)}
+          onClick={() => void loadUsers(debouncedSearch, roleFilter)}
           disabled={isLoading}
           className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
         >
@@ -104,9 +109,9 @@ export function AdminUserDirectoryPage() {
         </button>
       </header>
 
-      {/* Search Bar */}
-      <div className="mb-5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-        <div className="relative max-w-md">
+      {/* Search & Role Filter Bar */}
+      <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex-1 sm:max-w-md">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
@@ -126,6 +131,21 @@ export function AdminUserDirectoryPage() {
               <X className="h-4 w-4" />
             </button>
           )}
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <select
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value as 'All' | DirectoryUserRole)}
+            aria-label="Filter users by role"
+            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+          >
+            <option value="All">All Roles</option>
+            <option value="Admin">Admin</option>
+            <option value="Client">Client</option>
+            <option value="Freelancer">Freelancer</option>
+            <option value="Support">Support</option>
+          </select>
         </div>
       </div>
 
@@ -165,7 +185,7 @@ export function AdminUserDirectoryPage() {
           <p className="mt-1.5 max-w-md text-sm text-slate-600">{error}</p>
           <button
             type="button"
-            onClick={() => void loadUsers(debouncedSearch)}
+            onClick={() => void loadUsers(debouncedSearch, roleFilter)}
             className="mt-5 inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -179,20 +199,23 @@ export function AdminUserDirectoryPage() {
             <Users className="h-6 w-6" />
           </div>
           <h2 className="mt-4 text-base font-semibold text-slate-900">
-            {debouncedSearch ? 'No users match your search' : 'No registered users yet'}
+            {hasFilters ? 'No users match your filters' : 'No registered users yet'}
           </h2>
           <p className="mt-1.5 max-w-sm text-sm text-slate-500">
-            {debouncedSearch
-              ? `No accounts found for "${debouncedSearch}". Try a different name or email address.`
+            {hasFilters
+              ? 'No accounts match the current search or selected role. Try adjusting them.'
               : 'Registered accounts will appear here once returned by the backend API.'}
           </p>
-          {debouncedSearch && (
+          {hasFilters && (
             <button
               type="button"
-              onClick={() => setSearchInput('')}
+              onClick={() => {
+                setSearchInput('');
+                setRoleFilter('All');
+              }}
               className="mt-5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
             >
-              Clear search
+              Clear filters
             </button>
           )}
         </div>

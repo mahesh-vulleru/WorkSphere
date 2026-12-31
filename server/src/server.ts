@@ -5,14 +5,28 @@ import { env } from './config/env';
 import { initSocket } from './config/socket';
 
 async function bootstrap(): Promise<void> {
-  await connectDatabase();
-
   const httpServer = http.createServer(app);
   initSocket(httpServer);
 
-  httpServer.listen(env.port, () => {
-    console.log(`[server] WorkSphere API + Socket.io running on http://localhost:${env.port} (${env.nodeEnv})`);
+  httpServer.on('error', (error: NodeJS.ErrnoException) => {
+    if (error.code === 'EADDRINUSE') {
+      console.error(`[server] Port ${env.port} is already in use.`);
+    } else {
+      console.error('[server] Startup error:', error.message);
+    }
+    process.exit(1);
   });
+
+  httpServer.listen(env.port, () => {
+    console.log(
+      `[server] WorkSphere API + Socket.io running on http://localhost:${env.port} (${env.nodeEnv})`
+    );
+  });
+
+  void connectDatabase();
 }
 
-void bootstrap();
+bootstrap().catch((error: Error) => {
+  console.error('[server] Fatal bootstrap error:', error.message);
+  process.exit(1);
+});
