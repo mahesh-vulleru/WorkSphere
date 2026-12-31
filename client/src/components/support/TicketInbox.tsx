@@ -73,6 +73,9 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
   const [priorityUpdating, setPriorityUpdating] = useState(false);
   const [priorityError, setPriorityError] = useState<string | null>(null);
   const [prioritySuccess, setPrioritySuccess] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [closeError, setCloseError] = useState<string | null>(null);
+  const [closeSuccess, setCloseSuccess] = useState(false);
 
   useEffect(() => {
     if (!selectedTicket) {
@@ -90,6 +93,8 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
       setSelectedPriority('medium');
       setPriorityError(null);
       setPrioritySuccess(false);
+      setCloseError(null);
+      setCloseSuccess(false);
       return;
     }
 
@@ -102,6 +107,8 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
     setSelectedPriority(selectedTicket.priority);
     setPriorityError(null);
     setPrioritySuccess(false);
+    setCloseError(null);
+    setCloseSuccess(false);
 
     let cancelled = false;
     setRepliesLoading(true);
@@ -207,6 +214,24 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
       setPriorityError(err instanceof Error ? err.message : 'Failed to update ticket priority.');
     } finally {
       setPriorityUpdating(false);
+    }
+  }
+
+  async function handleCloseTicket() {
+    if (!selectedTicket || closing || selectedTicket.status === 'resolved') return;
+    setClosing(true);
+    setCloseError(null);
+    setCloseSuccess(false);
+    try {
+      const updated = await updateSupportTicketStatus(selectedTicket._id, 'resolved');
+      setSelectedTicket(updated);
+      setSelectedStatus(updated.status);
+      onTicketUpdated?.(updated);
+      setCloseSuccess(true);
+    } catch (err) {
+      setCloseError(err instanceof Error ? err.message : 'Failed to close ticket.');
+    } finally {
+      setClosing(false);
     }
   }
 
@@ -787,14 +812,32 @@ export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated 
               </form>
             </div>
 
-            <div className="mt-6 flex justify-end border-t border-slate-200 pt-4">
-              <button
-                type="button"
-                onClick={() => setSelectedTicket(null)}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Close
-              </button>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
+              <div>
+                {closeError && <p className="text-xs text-rose-600">{closeError}</p>}
+                {closeSuccess && <p className="text-xs text-emerald-700">Ticket closed.</p>}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleCloseTicket()}
+                  disabled={closing || selectedTicket.status === 'resolved'}
+                  className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {selectedTicket.status === 'resolved'
+                    ? 'Ticket Closed'
+                    : closing
+                      ? 'Closing...'
+                      : 'Close Ticket'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTicket(null)}
+                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>
