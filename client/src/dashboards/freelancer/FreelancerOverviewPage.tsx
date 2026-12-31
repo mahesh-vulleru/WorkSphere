@@ -7,6 +7,7 @@ import {
   RefreshCw,
   UserCheck,
 } from 'lucide-react';
+import { EarningsTrendChart } from '../../features/freelancer/earnings/EarningsTrendChart';
 import { DashboardActivityTimeline } from '../../features/freelancer/overview/DashboardActivityTimeline';
 import { FreelancerPerformanceAnalytics } from '../../features/freelancer/overview/FreelancerPerformanceAnalytics';
 import { ProfileViewsAnalytics } from '../../features/freelancer/overview/ProfileViewsAnalytics';
@@ -155,6 +156,8 @@ export function FreelancerOverviewPage({
           <QuickActionsPanel />
 
           <FreelancerPerformanceAnalytics />
+
+          <EarningsTrendChart />
 
           <div className="grid gap-6 lg:grid-cols-2">
             <ProfileViewsAnalytics />
