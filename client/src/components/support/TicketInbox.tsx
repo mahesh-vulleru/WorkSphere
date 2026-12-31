@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, Inbox, RefreshCw, Search, X } from 'lucide-react';
 import {
+  assignSupportTicket,
   createTicketNote,
+  fetchSupportAgents,
   fetchTicketReplies,
   type SupportTicket,
   type TicketPriority,
   type TicketReply,
   type TicketStatus,
+  type TicketUser,
 } from '../../services/supportService';
 
 interface TicketInboxProps {
@@ -14,6 +17,7 @@ interface TicketInboxProps {
   loading: boolean;
   error: string | null;
   onRetry?: () => void;
+  onTicketUpdated?: (updated: SupportTicket) => void;
 }
 
 const STATUS_STYLES: Record<TicketStatus, string> = {
@@ -41,7 +45,7 @@ function getRequesterDisplay(ticket: SupportTicket): string {
 
 const PAGE_SIZE = 10;
 
-export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxProps) {
+export function TicketInbox({ tickets, loading, error, onRetry, onTicketUpdated }: TicketInboxProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [priorityFilter, setPriorityFilter] = useState<'all' | TicketPriority>('all');
   const [assigneeFilter, setAssigneeFilter] = useState<string>('all');
@@ -54,6 +58,11 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
   const [noteSubmitting, setNoteSubmitting] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
   const [noteSuccess, setNoteSuccess] = useState(false);
+  const [agents, setAgents] = useState<TicketUser[]>([]);
+  const [selectedAssigneeId, setSelectedAssigneeId] = useState('');
+  const [assigning, setAssigning] = useState(false);
+  const [assignError, setAssignError] = useState<string | null>(null);
+  const [assignSuccess, setAssignSuccess] = useState(false);
 
   useEffect(() => {
     if (!selectedTicket) {
@@ -62,8 +71,15 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
       setNoteText('');
       setNoteError(null);
       setNoteSuccess(false);
+      setSelectedAssigneeId('');
+      setAssignError(null);
+      setAssignSuccess(false);
       return;
     }
+
+    setSelectedAssigneeId(selectedTicket.assignee?._id ?? '');
+    setAssignError(null);
+    setAssignSuccess(false);
 
     let cancelled = false;
     setRepliesLoading(true);
@@ -79,6 +95,14 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
       })
       .finally(() => {
         if (!cancelled) setRepliesLoading(false);
+      });
+
+    fetchSupportAgents()
+      .then((data) => {
+        if (!cancelled) setAgents(data);
+      })
+      .catch(() => {
+        // Non-blocking: agent list will remain empty if fetch fails
       });
 
     return () => {
@@ -107,6 +131,26 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
       setNoteError(err instanceof Error ? err.message : 'Failed to add internal note.');
     } finally {
       setNoteSubmitting(false);
+    }
+  }
+
+  async function handleAssignTicket() {
+    if (!selectedTicket || assigning) return;
+    setAssigning(true);
+    setAssignError(null);
+    setAssignSuccess(false);
+    try {
+      const updated = await assignSupportTicket(
+        selectedTicket._id,
+        selectedAssigneeId || null
+      );
+      setSelectedTicket(updated);
+      onTicketUpdated?.(updated);
+      setAssignSuccess(true);
+    } catch (err) {
+      setAssignError(err instanceof Error ? err.message : 'Failed to assign ticket.');
+    } finally {
+      setAssigning(false);
     }
   }
 
@@ -488,10 +532,39 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
                   <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
                     Assigned Agent
                   </dt>
-                  <dd className="mt-1 text-slate-900">
-                    {selectedTicket.assignee
-                      ? selectedTicket.assignee.name || selectedTicket.assignee.email
-                      : 'Unassigned'}
+                  <dd className="mt-1 space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={selectedAssigneeId}
+                        onChange={(e) => {
+                          setSelectedAssigneeId(e.target.value);
+                          if (assignError) setAssignError(null);
+                          if (assignSuccess) setAssignSuccess(false);
+                        }}
+                        aria-label="Select assigned agent"
+                        disabled={assigning}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 disabled:opacity-60"
+                      >
+                        <option value="">Unassigned</option>
+                        {agents.map((agent) => (
+                          <option key={agent._id} value={agent._id}>
+                            {agent.name || agent.email}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => void handleAssignTicket()}
+                        disabled={assigning}
+                        className="shrink-0 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {assigning ? 'Saving...' : 'Assign'}
+                      </button>
+                    </div>
+                    {assignError && <p className="text-xs text-rose-600">{assignError}</p>}
+                    {assignSuccess && (
+                      <p className="text-xs text-emerald-700">Ticket assignment updated.</p>
+                    )}
                   </dd>
                 </div>
                 <div>
