@@ -25,6 +25,10 @@ export const proposalStore: ProposalRecord[] = [
   },
 ];
 
+export function listMyProposals(_req: Request, res: Response): void {
+  res.status(200).json(proposalStore);
+}
+
 export function createProposal(req: Request, res: Response): void {
   const { jobId } = req.params;
   const duplicate = proposalStore.find(

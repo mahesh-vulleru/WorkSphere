@@ -17,6 +17,18 @@ const mockProposals: FreelancerProposal[] = [
   },
 ];
 
+export async function fetchMyProposals(): Promise<FreelancerProposal[]> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 150));
+    return [...mockProposals];
+  }
+  const res = await fetch(`${API_BASE_URL}/v1/freelancer/proposals`, {
+    credentials: 'include',
+  });
+  if (!res.ok) throw new Error(`Failed to load proposals (${res.status})`);
+  return res.json() as Promise<FreelancerProposal[]>;
+}
+
 export async function submitProposal(
   jobId: string,
   jobTitle: string,
