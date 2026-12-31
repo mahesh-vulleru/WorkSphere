@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, RefreshCw, Users } from 'lucide-react';
+import { AlertCircle, RefreshCw, Search, Users, X } from 'lucide-react';
 import { apiRequest } from '../../services/api';
 
 export type DirectoryUserRole = 'Admin' | 'Client' | 'Freelancer' | 'Support';
@@ -40,14 +40,26 @@ function formatJoinedDate(isoDate: string): string {
 
 export function AdminUserDirectoryPage() {
   const [users, setUsers] = useState<DirectoryUser[]>([]);
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadUsers = useCallback(async () => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const loadUsers = useCallback(async (query: string) => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await apiRequest<AdminUserDirectoryResponse>('/admin/users');
+      const endpoint = query
+        ? `/admin/users?search=${encodeURIComponent(query)}`
+        : '/admin/users';
+      const response = await apiRequest<AdminUserDirectoryResponse>(endpoint);
       setUsers(Array.isArray(response.data) ? response.data : []);
     } catch (err) {
       setUsers([]);
@@ -62,8 +74,8 @@ export function AdminUserDirectoryPage() {
   }, []);
 
   useEffect(() => {
-    void loadUsers();
-  }, [loadUsers]);
+    void loadUsers(debouncedSearch);
+  }, [debouncedSearch, loadUsers]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -77,13 +89,13 @@ export function AdminUserDirectoryPage() {
             User Directory
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            All registered WorkSphere accounts ordered by the backend directory API.
+            Search registered WorkSphere accounts by full name or email address.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={() => void loadUsers()}
+          onClick={() => void loadUsers(debouncedSearch)}
           disabled={isLoading}
           className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
         >
@@ -91,6 +103,31 @@ export function AdminUserDirectoryPage() {
           Refresh
         </button>
       </header>
+
+      {/* Search Bar */}
+      <div className="mb-5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+        <div className="relative max-w-md">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Search by full name or email address..."
+            aria-label="Search users by full name or email address"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+          />
+          {searchInput && (
+            <button
+              type="button"
+              onClick={() => setSearchInput('')}
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </div>
 
       {/* Loading State */}
       {isLoading ? (
@@ -128,7 +165,7 @@ export function AdminUserDirectoryPage() {
           <p className="mt-1.5 max-w-md text-sm text-slate-600">{error}</p>
           <button
             type="button"
-            onClick={() => void loadUsers()}
+            onClick={() => void loadUsers(debouncedSearch)}
             className="mt-5 inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -136,15 +173,28 @@ export function AdminUserDirectoryPage() {
           </button>
         </div>
       ) : users.length === 0 ? (
-        /* Empty State */
+        /* Empty / No Results State */
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center shadow-sm">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
             <Users className="h-6 w-6" />
           </div>
-          <h2 className="mt-4 text-base font-semibold text-slate-900">No registered users yet</h2>
+          <h2 className="mt-4 text-base font-semibold text-slate-900">
+            {debouncedSearch ? 'No users match your search' : 'No registered users yet'}
+          </h2>
           <p className="mt-1.5 max-w-sm text-sm text-slate-500">
-            Registered accounts will appear here once returned by the backend API.
+            {debouncedSearch
+              ? `No accounts found for "${debouncedSearch}". Try a different name or email address.`
+              : 'Registered accounts will appear here once returned by the backend API.'}
           </p>
+          {debouncedSearch && (
+            <button
+              type="button"
+              onClick={() => setSearchInput('')}
+              className="mt-5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+            >
+              Clear search
+            </button>
+          )}
         </div>
       ) : (
         /* Directory Table */
