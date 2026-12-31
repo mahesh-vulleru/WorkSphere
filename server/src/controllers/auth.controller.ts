@@ -1,4 +1,7 @@
+import crypto from 'node:crypto';
 import type { Request, Response } from 'express';
+import { env } from '../config/env';
+import type { AuthenticatedRequest } from '../middleware/auth.middleware';
 import { User, type UserRole } from '../models/User';
 import { signJwt } from '../utils/jwt.util';
 import { hashPassword, verifyPassword } from '../utils/password.util';
@@ -151,5 +154,66 @@ export async function login(req: Request, res: Response): Promise<void> {
       success: false,
       message: 'Authentication failed. Please try again later.',
     });
+  }
+}
+
+export async function requestPasswordReset(req: Request, res: Response): Promise<void> {
+  try {
+    const { email } = req.body as { email?: unknown };
+
+    if (typeof email !== 'string' || !EMAIL_REGEX.test(email.trim().toLowerCase())) {
+      res.status(400).json({ success: false, message: 'Please provide a valid email address.' });
+      return;
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail });
+
+    if (user) {
+      const rawToken = crypto.randomBytes(32).toString('hex');
+      const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+      user.passwordResetTokenHash = tokenHash;
+      user.passwordResetExpiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+      await user.save();
+
+      if (env.nodeEnv !== 'production') {
+        console.log(`[auth] Password reset requested for ${normalizedEmail}`);
+      }
+    }
+
+    // Always return a generic message so email existence is never disclosed.
+    res.status(200).json({
+      success: true,
+      message: 'If an account with that email exists, a password reset link has been sent.',
+    });
+  } catch (err) {
+    console.error('[auth] requestPasswordReset error:', (err as Error).message);
+    res.status(500).json({
+      success: false,
+      message: 'Unable to process password reset request right now.',
+    });
+  }
+}
+
+export async function getCurrentUser(req: AuthenticatedRequest, res: Response): Promise<void> {
+  try {
+    if (!req.user) {
+      res.status(401).json({ success: false, message: 'Authentication required.' });
+      return;
+    }
+
+    const user = await User.findById(req.user.sub);
+    if (!user) {
+      res.status(404).json({ success: false, message: 'User not found.' });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      user: sanitizeUser(user),
+    });
+  } catch (err) {
+    console.error('[auth] getCurrentUser error:', (err as Error).message);
+    res.status(500).json({ success: false, message: 'Failed to load current user.' });
   }
 }
