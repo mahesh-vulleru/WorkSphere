@@ -8,7 +8,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { DashboardActivityTimeline } from '../../features/freelancer/overview/DashboardActivityTimeline';
-import { QuickActionsPanel } from '../features/freelancer/overview/QuickActionsPanel';
+import { QuickActionsPanel } from '../../features/freelancer/overview/QuickActionsPanel';
 import {
   FreelancerOverviewEmpty,
   FreelancerOverviewError,
