@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, RefreshCw, Search, Users, X } from 'lucide-react';
+import { AlertCircle, Eye, RefreshCw, Search, Users, X } from 'lucide-react';
+import { UserDetailPanel } from '../../components/admin/users/UserDetailPanel';
 import { apiRequest } from '../../services/api';
 
 export type DirectoryUserRole = 'Admin' | 'Client' | 'Freelancer' | 'Support';
@@ -44,6 +45,7 @@ export function AdminUserDirectoryPage() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<'All' | DirectoryUserRole>('All');
   const [statusFilter, setStatusFilter] = useState<'All' | DirectoryUserStatus>('All');
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -91,6 +93,14 @@ export function AdminUserDirectoryPage() {
 
   const hasFilters =
     debouncedSearch.length > 0 || roleFilter !== 'All' || statusFilter !== 'All';
+
+  if (selectedUserId) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+        <UserDetailPanel userId={selectedUserId} onBack={() => setSelectedUserId(null)} />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -263,6 +273,9 @@ export function AdminUserDirectoryPage() {
                   <th scope="col" className="px-6 py-3.5">
                     Joined Date
                   </th>
+                  <th scope="col" className="px-6 py-3.5 text-right">
+                    Action
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -301,6 +314,16 @@ export function AdminUserDirectoryPage() {
                       </td>
                       <td className="whitespace-nowrap px-6 py-4 text-xs font-medium text-slate-600">
                         {formatJoinedDate(user.createdAt)}
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedUserId(user.id)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          View Details
+                        </button>
                       </td>
                     </tr>
                   );
