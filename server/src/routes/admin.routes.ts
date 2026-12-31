@@ -36,14 +36,19 @@ router.get('/metrics', async (_req: AuthenticatedRequest, res: Response) => {
   }
 });
 
-// GET /api/admin/users?search=&role=&status=
+// GET /api/admin/users?search=&role=&status=&page=1&limit=10
 router.get('/users', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { search, role, status } = req.query as {
+    const { search, role, status, page: rawPage, limit: rawLimit } = req.query as {
       search?: string;
       role?: string;
       status?: string;
+      page?: string;
+      limit?: string;
     };
+
+    const page = Math.max(1, Number.parseInt(rawPage ?? '1', 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(rawLimit ?? '10', 10) || 10));
 
     const filter: Record<string, unknown> = {};
     if (role && ['Admin', 'Client', 'Freelancer', 'Support'].includes(role)) {
@@ -57,7 +62,16 @@ router.get('/users', async (req: AuthenticatedRequest, res: Response) => {
       filter.$or = [{ name: regex }, { email: regex }];
     }
 
-    const users = await User.find(filter).sort({ createdAt: -1 }).lean();
+    const total = await User.countDocuments(filter);
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+
+    const users = await User.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((safePage - 1) * limit)
+      .limit(limit)
+      .lean();
+
     res.status(200).json({
       success: true,
       data: users.map((u) => ({
@@ -68,6 +82,12 @@ router.get('/users', async (req: AuthenticatedRequest, res: Response) => {
         status: u.status,
         createdAt: u.createdAt,
       })),
+      pagination: {
+        page: safePage,
+        limit,
+        total,
+        totalPages,
+      },
     });
   } catch (err) {
     console.error('[admin] list users error:', (err as Error).message);
