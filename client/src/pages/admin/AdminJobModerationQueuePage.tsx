@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, Briefcase, RefreshCw } from 'lucide-react';
+import { AlertCircle, Briefcase, Eye, RefreshCw } from 'lucide-react';
+import { JobDetailReviewPanel } from '../../components/admin/jobs/JobDetailReviewPanel';
 import { apiRequest } from '../../services/api';
 
 export interface QueuedJob {
@@ -46,6 +47,7 @@ function formatBudget(job: QueuedJob): string {
 
 export function AdminJobModerationQueuePage() {
   const [jobs, setJobs] = useState<QueuedJob[]>([]);
+  const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,6 +74,14 @@ export function AdminJobModerationQueuePage() {
   useEffect(() => {
     void loadQueue();
   }, [loadQueue]);
+
+  if (selectedJobId) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+        <JobDetailReviewPanel jobId={selectedJobId} onBack={() => setSelectedJobId(null)} />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -181,6 +191,9 @@ export function AdminJobModerationQueuePage() {
                   <th scope="col" className="px-6 py-3.5">
                     Status
                   </th>
+                  <th scope="col" className="px-6 py-3.5 text-right">
+                    Action
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -203,6 +216,16 @@ export function AdminJobModerationQueuePage() {
                       <span className="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-200/80">
                         {job.status}
                       </span>
+                    </td>
+                    <td className="whitespace-nowrap px-6 py-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedJobId(job.id)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        View Details
+                      </button>
                     </td>
                   </tr>
                 ))}
