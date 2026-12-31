@@ -19,8 +19,15 @@ export function AuthenticatedClientJobCreation() {
 }
 
 export function ClientJobCreationWizard(props: WizardProps) {
-  if (!props.accountId.trim()) return <p role="status">Sign in to create a job.</p>;
-  return <Wizard key={`${Boolean(props.publisher)}:${props.accountId}`} {...props} />;
+  const safeAccountId = (props.accountId ?? '').trim();
+  if (!safeAccountId) return <p role="status">Sign in to create a job.</p>;
+  return (
+    <Wizard
+      key={`${Boolean(props.publisher)}:${safeAccountId}`}
+      {...props}
+      accountId={safeAccountId}
+    />
+  );
 }
 
 function Wizard(props: WizardProps) {

@@ -141,4 +141,43 @@ router.patch('/users/:id/suspend', async (req: AuthenticatedRequest, res: Respon
   }
 });
 
+// PATCH /api/admin/users/:id/reactivate
+router.patch('/users/:id/reactivate', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    if (req.user?.sub === req.params.id) {
+      res.status(400).json({
+        success: false,
+        message: 'You cannot change the status of your own administrator account.',
+      });
+      return;
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { status: 'Active' },
+      { new: true }
+    ).lean();
+
+    if (!user) {
+      res.status(404).json({ success: false, message: 'User not found.' });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        id: String(user._id),
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        status: user.status,
+        createdAt: user.createdAt,
+      },
+    });
+  } catch (err) {
+    console.error('[admin] reactivate user error:', (err as Error).message);
+    res.status(500).json({ success: false, message: 'Failed to reactivate user.' });
+  }
+});
+
 export default router;

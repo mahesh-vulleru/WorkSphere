@@ -7,6 +7,7 @@ import {
   MapPin,
   RefreshCw,
   ShieldCheck,
+  UserCheck,
   UserX,
 } from 'lucide-react';
 import { ApiError, apiRequest } from '../../../services/api';
@@ -36,6 +37,7 @@ interface UserDetailPanelProps {
   currentUserId?: string;
   onBack: () => void;
   onRequestSuspend?: (user: { id: string; name: string; email: string }) => void;
+  onRequestReactivate?: (user: { id: string; name: string; email: string }) => void;
   statusOverride?: DirectoryUserStatus;
 }
 
@@ -63,6 +65,7 @@ export function UserDetailPanel({
   currentUserId,
   onBack,
   onRequestSuspend,
+  onRequestReactivate,
   statusOverride,
 }: UserDetailPanelProps) {
   const [user, setUser] = useState<UserDetailData | null>(null);
@@ -235,6 +238,18 @@ export function UserDetailPanel({
                 >
                   <UserX className="h-3.5 w-3.5" />
                   Suspend
+                </button>
+              )}
+              {isSuspended && !isSelf && onRequestReactivate && user && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onRequestReactivate({ id: user.id, name: user.name, email: user.email })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100"
+                >
+                  <UserCheck className="h-3.5 w-3.5" />
+                  Reactivate
                 </button>
               )}
             </div>

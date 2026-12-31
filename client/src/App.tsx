@@ -22,9 +22,9 @@ import { AdminJobsPage } from './pages/admin/AdminJobsPage';
 // Client
 import { ClientOverview } from './pages/client/ClientOverview';
 import { ClientActivityTimeline } from './pages/client/activity/ClientActivityTimeline';
-import { ClientJobCreationWizard } from './pages/client/jobs/ClientJobCreationWizard';
+import { AuthenticatedClientJobCreation } from './pages/client/jobs/ClientJobCreationWizard';
 import { ClientProfilePage } from './pages/client/profile/ClientProfilePage';
-import { ClientNotificationPreferences } from './pages/client/preferences/ClientNotificationPreferences';
+import { AuthenticatedClientPreferences } from './pages/client/preferences/ClientNotificationPreferences';
 
 // Freelancer
 import { FreelancerOverviewPage } from './dashboards/freelancer/FreelancerOverviewPage';
@@ -61,10 +61,10 @@ export default function App() {
             <Route path="/client" element={<ClientLayout />}>
               <Route index element={<ClientOverview />} />
               <Route path="activity" element={<ClientActivityTimeline />} />
-              <Route path="jobs/new" element={<ClientJobCreationWizard />} />
+              <Route path="jobs/new" element={<AuthenticatedClientJobCreation />} />
               <Route path="profile" element={<ClientProfilePage />} />
-              <Route path="preferences" element={<ClientNotificationPreferences />} />
-              <Route path="communication" element={<ClientNotificationPreferences />} />
+              <Route path="preferences" element={<AuthenticatedClientPreferences />} />
+              <Route path="communication" element={<AuthenticatedClientPreferences />} />
             </Route>
           </Route>
 
