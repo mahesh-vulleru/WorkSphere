@@ -39,6 +39,7 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
   const [priorityFilter, setPriorityFilter] = useState<'all' | TicketPriority>('all');
   const [assigneeFilter, setAssigneeFilter] = useState<string>('all');
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedTicket, setSelectedTicket] = useState<SupportTicket | null>(null);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -240,7 +241,18 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
               </thead>
               <tbody className="divide-y divide-slate-200 bg-white">
                 {paginatedTickets.map((ticket) => (
-                  <tr key={ticket._id} className="hover:bg-slate-50">
+                  <tr
+                    key={ticket._id}
+                    onClick={() => setSelectedTicket(ticket)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedTicket(ticket);
+                      }
+                    }}
+                    tabIndex={0}
+                    className="cursor-pointer hover:bg-slate-50 focus:bg-slate-50 focus:outline-none"
+                  >
                     <td className="whitespace-nowrap px-6 py-4 font-mono text-sm font-medium text-slate-900">
                       {ticket.ticketNumber}
                     </td>
@@ -270,7 +282,19 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
           {/* Mobile card list */}
           <div className="divide-y divide-slate-200 md:hidden">
             {paginatedTickets.map((ticket) => (
-              <div key={ticket._id} className="space-y-2 p-4">
+              <div
+                key={ticket._id}
+                onClick={() => setSelectedTicket(ticket)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedTicket(ticket);
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                className="cursor-pointer space-y-2 p-4 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-sm font-semibold text-slate-900">
                     {ticket.ticketNumber}
@@ -318,6 +342,111 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
             </div>
           </div>
         </>
+      )}
+
+      {selectedTicket && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ticket-detail-title"
+          onClick={() => setSelectedTicket(null)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+              <div>
+                <p className="font-mono text-xs font-medium text-slate-500">
+                  {selectedTicket.ticketNumber}
+                </p>
+                <h3 id="ticket-detail-title" className="mt-1 text-lg font-semibold text-slate-900">
+                  {selectedTicket.subject}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedTicket(null)}
+                aria-label="Close ticket details"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4">
+              <div className="flex flex-wrap gap-2">
+                <span
+                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${STATUS_STYLES[selectedTicket.status]}`}
+                >
+                  Status: {formatLabel(selectedTicket.status)}
+                </span>
+                <span
+                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${PRIORITY_STYLES[selectedTicket.priority]}`}
+                >
+                  Priority: {formatLabel(selectedTicket.priority)}
+                </span>
+              </div>
+
+              <div>
+                <h4 className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                  Description
+                </h4>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">
+                  {selectedTicket.description}
+                </p>
+              </div>
+
+              <dl className="grid grid-cols-1 gap-4 border-t border-slate-200 pt-4 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                    Requester Name
+                  </dt>
+                  <dd className="mt-1 text-slate-900">
+                    {selectedTicket.requester?.name || 'Unknown'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                    Requester Email
+                  </dt>
+                  <dd className="mt-1 text-slate-900">
+                    {selectedTicket.requester?.email || 'Not provided'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                    Assigned Agent
+                  </dt>
+                  <dd className="mt-1 text-slate-900">
+                    {selectedTicket.assignee
+                      ? selectedTicket.assignee.name || selectedTicket.assignee.email
+                      : 'Unassigned'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                    Created Date
+                  </dt>
+                  <dd className="mt-1 text-slate-900">
+                    {new Date(selectedTicket.createdAt).toLocaleString()}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="mt-6 flex justify-end border-t border-slate-200 pt-4">
+              <button
+                type="button"
+                onClick={() => setSelectedTicket(null)}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );
