@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, AlertTriangle, RefreshCw } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Eye, RefreshCw } from 'lucide-react';
+import { DisputeDetailPanel } from '../../components/admin/disputes/DisputeDetailPanel';
 import { apiRequest } from '../../services/api';
 
 export interface MarketplaceDispute {
@@ -46,6 +47,7 @@ function getDisputeStatusBadge(status: string): string {
 
 export function AdminDisputesPage() {
   const [disputes, setDisputes] = useState<MarketplaceDispute[]>([]);
+  const [selectedDisputeId, setSelectedDisputeId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,6 +72,17 @@ export function AdminDisputesPage() {
   useEffect(() => {
     void loadDisputes();
   }, [loadDisputes]);
+
+  if (selectedDisputeId) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+        <DisputeDetailPanel
+          disputeId={selectedDisputeId}
+          onBack={() => setSelectedDisputeId(null)}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -179,6 +192,9 @@ export function AdminDisputesPage() {
                   <th scope="col" className="px-6 py-3.5">
                     Submitted
                   </th>
+                  <th scope="col" className="px-6 py-3.5 text-right">
+                    Action
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -208,6 +224,16 @@ export function AdminDisputesPage() {
                     </td>
                     <td className="whitespace-nowrap px-6 py-4 text-xs text-slate-600">
                       {formatDate(dispute.submittedAt ?? dispute.createdAt)}
+                    </td>
+                    <td className="whitespace-nowrap px-6 py-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDisputeId(dispute.id)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        View Details
+                      </button>
                     </td>
                   </tr>
                 ))}
