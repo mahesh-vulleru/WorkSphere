@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, Inbox, RefreshCw, Search, X } from 'lucide-react';
-import type { SupportTicket, TicketPriority, TicketStatus } from '../../services/supportService';
+import {
+  createTicketNote,
+  fetchTicketReplies,
+  type SupportTicket,
+  type TicketPriority,
+  type TicketReply,
+  type TicketStatus,
+} from '../../services/supportService';
 
 interface TicketInboxProps {
   tickets: SupportTicket[];
@@ -40,6 +47,68 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
   const [assigneeFilter, setAssigneeFilter] = useState<string>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedTicket, setSelectedTicket] = useState<SupportTicket | null>(null);
+  const [replies, setReplies] = useState<TicketReply[]>([]);
+  const [repliesLoading, setRepliesLoading] = useState(false);
+  const [repliesError, setRepliesError] = useState<string | null>(null);
+  const [noteText, setNoteText] = useState('');
+  const [noteSubmitting, setNoteSubmitting] = useState(false);
+  const [noteError, setNoteError] = useState<string | null>(null);
+  const [noteSuccess, setNoteSuccess] = useState(false);
+
+  useEffect(() => {
+    if (!selectedTicket) {
+      setReplies([]);
+      setRepliesError(null);
+      setNoteText('');
+      setNoteError(null);
+      setNoteSuccess(false);
+      return;
+    }
+
+    let cancelled = false;
+    setRepliesLoading(true);
+    setRepliesError(null);
+    fetchTicketReplies(selectedTicket._id)
+      .then((data) => {
+        if (!cancelled) setReplies(data);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setRepliesError(err instanceof Error ? err.message : 'Failed to load conversation.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setRepliesLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedTicket]);
+
+  async function handleAddNote(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedTicket || noteSubmitting) return;
+    const trimmed = noteText.trim();
+    if (!trimmed) {
+      setNoteError('Internal note cannot be empty.');
+      return;
+    }
+
+    setNoteSubmitting(true);
+    setNoteError(null);
+    setNoteSuccess(false);
+    try {
+      const created = await createTicketNote(selectedTicket._id, trimmed);
+      setReplies((prev) => [...prev, created]);
+      setNoteText('');
+      setNoteSuccess(true);
+    } catch (err) {
+      setNoteError(err instanceof Error ? err.message : 'Failed to add internal note.');
+    } finally {
+      setNoteSubmitting(false);
+    }
+  }
 
   useEffect(() => {
     setCurrentPage(1);
@@ -434,6 +503,85 @@ export function TicketInbox({ tickets, loading, error, onRetry }: TicketInboxPro
                   </dd>
                 </div>
               </dl>
+            </div>
+
+            <div className="mt-6 border-t border-slate-200 pt-4">
+              <h4 className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                Conversation &amp; Internal Notes
+              </h4>
+
+              {repliesLoading ? (
+                <p className="mt-2 text-sm text-slate-500">Loading conversation...</p>
+              ) : repliesError ? (
+                <p className="mt-2 text-sm text-rose-600">{repliesError}</p>
+              ) : replies.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-500">No replies or internal notes yet.</p>
+              ) : (
+                <div className="mt-3 space-y-3">
+                  {replies.map((reply) => (
+                    <div
+                      key={reply._id}
+                      className={`rounded-lg border p-3 text-sm ${
+                        reply.isInternal
+                          ? 'border-amber-200 bg-amber-50'
+                          : 'border-slate-200 bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-slate-900">
+                            {reply.author?.name || reply.author?.email || 'Support'}
+                          </span>
+                          {reply.isInternal && (
+                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                              Internal Note
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-xs text-slate-500">
+                          {new Date(reply.createdAt).toLocaleString()}
+                        </span>
+                      </div>
+                      <p className="mt-1 whitespace-pre-wrap text-slate-700">{reply.message}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <form onSubmit={handleAddNote} className="mt-4 space-y-2">
+                <label
+                  htmlFor="internal-note-input"
+                  className="block text-xs font-medium uppercase tracking-wider text-slate-500"
+                >
+                  Add Internal Note (Support Only)
+                </label>
+                <textarea
+                  id="internal-note-input"
+                  rows={3}
+                  value={noteText}
+                  onChange={(e) => {
+                    setNoteText(e.target.value);
+                    if (noteError) setNoteError(null);
+                    if (noteSuccess) setNoteSuccess(false);
+                  }}
+                  placeholder="Write an internal note visible only to support staff..."
+                  disabled={noteSubmitting}
+                  className="w-full rounded-lg border border-amber-300 bg-amber-50/40 p-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 disabled:opacity-60"
+                />
+                {noteError && <p className="text-xs text-rose-600">{noteError}</p>}
+                {noteSuccess && (
+                  <p className="text-xs text-emerald-700">Internal note added.</p>
+                )}
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={noteSubmitting}
+                    className="rounded-lg bg-amber-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {noteSubmitting ? 'Saving Note...' : 'Add Internal Note'}
+                  </button>
+                </div>
+              </form>
             </div>
 
             <div className="mt-6 flex justify-end border-t border-slate-200 pt-4">
