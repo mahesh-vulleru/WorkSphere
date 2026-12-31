@@ -35,6 +35,11 @@ export function listFreelancerJobs(req: Request, res: Response): void {
   const search = typeof req.query.search === 'string' ? req.query.search.trim().toLowerCase() : '';
   const category =
     typeof req.query.category === 'string' ? req.query.category.trim().toLowerCase() : '';
+  const rawSkills = typeof req.query.skills === 'string' ? req.query.skills : '';
+  const requiredSkills = rawSkills
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
   const filtered = JOBS.filter((job) => {
     const matchesSearch =
       !search ||
@@ -42,7 +47,10 @@ export function listFreelancerJobs(req: Request, res: Response): void {
       job.description.toLowerCase().includes(search) ||
       job.skills.some((s) => s.toLowerCase().includes(search));
     const matchesCategory = !category || job.category.toLowerCase() === category;
-    return matchesSearch && matchesCategory;
+    const jobSkills = job.skills.map((s) => s.toLowerCase());
+    const matchesSkills =
+      requiredSkills.length === 0 || requiredSkills.every((s) => jobSkills.includes(s));
+    return matchesSearch && matchesCategory && matchesSkills;
   });
   const start = (page - 1) * limit;
   const items = filtered.slice(start, start + limit);

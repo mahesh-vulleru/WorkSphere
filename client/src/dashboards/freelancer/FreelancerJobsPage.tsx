@@ -3,12 +3,14 @@ import { Briefcase, Clock, RefreshCw } from 'lucide-react';
 import { JobCategoryFilter } from '../features/freelancer/jobs/JobCategoryFilter';
 import { fetchFreelancerJobs } from '../features/freelancer/jobs/jobsService';
 import { JobSearchBar } from '../features/freelancer/jobs/JobSearchBar';
+import { JobSkillsFilter } from '../features/freelancer/jobs/JobSkillsFilter';
 import type { FreelancerJobSummary } from '../features/freelancer/jobs/types';
 
 export function FreelancerJobsPage() {
   const [jobs, setJobs] = useState<FreelancerJobSummary[]>([]);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -16,14 +18,14 @@ export function FreelancerJobsPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const res = await fetchFreelancerJobs(1, 10, search, category);
+      const res = await fetchFreelancerJobs(1, 10, search, category, selectedSkills);
       setJobs(res.items);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load jobs.');
     } finally {
       setIsLoading(false);
     }
-  }, [search, category]);
+  }, [search, category, selectedSkills]);
 
   useEffect(() => {
     void loadJobs();
@@ -52,11 +54,14 @@ export function FreelancerJobsPage() {
         </button>
       </header>
 
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row">
-        <div className="flex-1">
-          <JobSearchBar value={search} onChange={setSearch} />
+      <div className="mb-5 space-y-3">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex-1">
+            <JobSearchBar value={search} onChange={setSearch} />
+          </div>
+          <JobCategoryFilter value={category} onChange={setCategory} />
         </div>
-        <JobCategoryFilter value={category} onChange={setCategory} />
+        <JobSkillsFilter selected={selectedSkills} onChange={setSelectedSkills} />
       </div>
 
       {isLoading ? (
