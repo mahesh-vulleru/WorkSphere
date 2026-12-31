@@ -15,7 +15,7 @@ import {
   updatePortfolio,
 } from './portfolio.controller';
 import { getFreelancerProfile, updateFreelancerProfile } from './profile.controller';
-import { listFreelancerProjects } from './projects.controller';
+import { getFreelancerProjectDetail, listFreelancerProjects } from './projects.controller';
 import { createProposal, listMyProposals, withdrawProposal } from './proposals.controller';
 
 const router = Router();
@@ -37,5 +37,6 @@ router.post('/jobs/:jobId/proposals', createProposal);
 router.get('/proposals', listMyProposals);
 router.patch('/proposals/:proposalId/withdraw', withdrawProposal);
 router.get('/projects', listFreelancerProjects);
+router.get('/projects/:projectId', getFreelancerProjectDetail);
 
 export default router;
