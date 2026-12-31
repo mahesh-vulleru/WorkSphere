@@ -1,6 +1,7 @@
 import type { NextFunction, Response } from 'express';
 import { Types } from 'mongoose';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware';
+import { Dispute } from '../models/Dispute';
 import { Ticket, type TicketPriority, type TicketStatus } from '../models/Ticket';
 import { TicketReply } from '../models/TicketReply';
 import { User } from '../models/User';
@@ -405,6 +406,23 @@ export async function updateSupportTicketPriority(
     res.status(200).json({
       success: true,
       data: ticket,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getSupportDisputes(
+  _req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const disputes = await Dispute.find().sort({ createdAt: -1 }).lean();
+
+    res.status(200).json({
+      success: true,
+      data: disputes,
     });
   } catch (err) {
     next(err);
